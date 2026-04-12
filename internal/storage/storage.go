@@ -12,6 +12,7 @@ type CloudStorage interface {
 	ListDir(path string) ([]string, error)
 	GetPublicLink(path string) (string, error)
 	CleanTrash() error
+	UploadDir(localDir, remoteDir string) error
 }
 
 type StorageFactory func(token string) CloudStorage

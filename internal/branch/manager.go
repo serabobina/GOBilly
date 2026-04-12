@@ -1,0 +1,135 @@
+package branch
+
+import (
+	"Billy/internal/storage"
+	"encoding/json"
+	"errors"
+	"os"
+	"time"
+)
+
+type Manager struct {
+	storage storage.CloudStorage
+}
+
+func NewManager(storage storage.CloudStorage) *Manager {
+	return &Manager{storage: storage}
+}
+
+func (m *Manager) GetBranches() ([]*Branch, error) {
+	tmpFile, err := os.CreateTemp("", "config-*.json")
+	if err != nil {
+		return nil, err
+	}
+
+	defer os.Remove(tmpFile.Name())
+	defer tmpFile.Close()
+
+	if err := m.storage.Download("config.json", tmpFile.Name()); err != nil {
+		return nil, err
+	}
+
+	data, err := os.ReadFile(tmpFile.Name())
+	if err != nil {
+		return nil, err
+	}
+
+	var branchesMap map[string]struct {
+		Path    string
+		Comment string
+		Created time.Time
+	}
+
+	if err := json.Unmarshal(data, &branchesMap); err != nil {
+		return nil, err
+	}
+
+	var branches []*Branch
+	for name, info := range branchesMap {
+		branches = append(branches, &Branch{
+			Name:    name,
+			Path:    info.Path,
+			Comment: info.Comment,
+			Created: info.Created,
+		})
+	}
+	return branches, nil
+}
+
+func (m *Manager) BranchExists(name string) (bool, error) {
+	branches, err := m.GetBranches()
+	if err != nil {
+		return false, err
+	}
+	for _, b := range branches {
+		if b.Name == name {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (m *Manager) Create(branch *Branch) error {
+	branches, err := m.GetBranches()
+	if err != nil {
+		return err
+	}
+
+	for _, b := range branches {
+		if b.Name == branch.Name {
+			return errors.New("branch already exists")
+		}
+	}
+
+	branches = append(branches, branch)
+	return m.save(branches)
+}
+
+func (m *Manager) Delete(name string) error {
+	branches, err := m.GetBranches()
+	if err != nil {
+		return err
+	}
+
+	newBranches := []*Branch{}
+
+	for _, b := range branches {
+		if b.Name != name {
+			newBranches = append(newBranches, b)
+		}
+	}
+
+	return m.save(newBranches)
+}
+
+func (m *Manager) save(branches []*Branch) error {
+	branchesMap := make(map[string]interface{})
+	for _, b := range branches {
+		branchesMap[b.Name] = struct {
+			Path    string `json:"path"`
+			Comment string `json:"comment"`
+			Created string `json:"created"`
+		}{
+			Path:    b.Path,
+			Comment: b.Comment,
+			Created: b.Created.Format(time.RFC3339),
+		}
+	}
+
+	tmpFile, err := os.CreateTemp("", "config-*.json")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmpFile.Name())
+	defer tmpFile.Close()
+
+	data, err := json.MarshalIndent(branchesMap, "", "  ")
+	if err != nil {
+		return err
+	}
+	if _, err := tmpFile.Write(data); err != nil {
+		return err
+	}
+
+	return m.storage.Upload(tmpFile.Name(), "config.json")
+}

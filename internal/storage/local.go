@@ -153,3 +153,33 @@ func (l *LocalStorage) IsDir(path string) (bool, error) {
 
 	return fileInfo.IsDir(), nil
 }
+
+func (l *LocalStorage) UploadDir(localDir, remoteDir string) error {
+	entries, err := os.ReadDir(localDir)
+
+	if err != nil {
+		return err
+	}
+
+	for _, entry := range entries {
+		localPath := filepath.Join(localDir, entry.Name())
+		remotePath := filepath.Join(remoteDir, entry.Name())
+
+		if entry.IsDir() {
+			if err := l.Mkdir(remotePath); err != nil {
+				return err
+			}
+
+			if err := l.UploadDir(localPath, remotePath); err != nil {
+				return err
+			}
+
+		} else {
+			if err := l.Upload(localPath, remotePath); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
+}

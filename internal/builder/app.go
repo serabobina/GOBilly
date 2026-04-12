@@ -1,18 +1,21 @@
 package builder
 
 import (
+	"Billy/internal/branch"
 	"Billy/internal/cli"
 	"Billy/internal/storage"
-	"encoding/json"
+	"crypto/rand"
 	"fmt"
 	"os"
+	"time"
 )
 
 type App struct {
-	menu    *cli.Menu
-	storage storage.CloudStorage
-	factory storage.StorageFactory
-	token   string
+	menu          *cli.Menu
+	storage       storage.CloudStorage
+	factory       storage.StorageFactory
+	token         string
+	branchManager *branch.Manager
 }
 
 func NewApp() (*App, error) {
@@ -23,6 +26,8 @@ func NewApp() (*App, error) {
 	app.factory = storage.NewLocalStorageFactory(StorageRoot)
 
 	app.storage = app.factory(app.token)
+
+	app.branchManager = branch.NewManager(app.storage)
 
 	menu := cli.NewMenu(BillyGreeting, MenuTitle)
 
@@ -40,6 +45,7 @@ func NewApp() (*App, error) {
 }
 
 func (a *App) initStorageStructure() error {
+
 	exists, err := a.storage.Exists("branches")
 	if err != nil {
 		return err
@@ -90,40 +96,20 @@ func (a *App) Run() {
 func (a *App) getBranches() int {
 	cli.InfoPrefix("Getting branches...")
 
+	if err := a.storage.CheckTokenValid(); err != nil {
+		cli.ErrorPrefix("Cloud storage not configured: " + err.Error())
+		cli.Info("Use 'Set Cloud Storage token' to configure")
+		return 0
+	}
+
 	if err := a.initStorageStructure(); err != nil {
-		cli.ErrorPrefix("Failed to create app: " + err.Error())
+		cli.ErrorPrefix("Failed to init storage: " + err.Error())
 		return 0
 	}
 
-	tmpFile, err := os.CreateTemp("", "config-*.json")
-
+	branches, err := a.branchManager.GetBranches()
 	if err != nil {
-		cli.ErrorPrefix("Failed to create temp file: " + err.Error())
-		return 0
-	}
-
-	defer os.Remove(tmpFile.Name())
-	defer tmpFile.Close()
-
-	if err := a.storage.Download(MainConfigFile, tmpFile.Name()); err != nil {
-		cli.ErrorPrefix("Failed to download config: " + err.Error())
-		return 0
-	}
-
-	data, err := os.ReadFile(tmpFile.Name())
-	if err != nil {
-		cli.ErrorPrefix("Failed to read config: " + err.Error())
-		return 0
-	}
-
-	var branches map[string]struct {
-		Path    string `json:"path"`
-		Comment string `json:"comment"`
-		Created string `json:"created"`
-	}
-
-	if err := json.Unmarshal(data, &branches); err != nil {
-		cli.ErrorPrefix("Failed to parse config: " + err.Error())
+		cli.ErrorPrefix("Failed to get branches: " + err.Error())
 		return 0
 	}
 
@@ -133,11 +119,11 @@ func (a *App) getBranches() int {
 	}
 
 	cli.Info("Branches: ")
-	for name, info := range branches {
-		cli.ColorPrintf("  - %s", cli.CyanColor, name)
-		cli.ColorPrintf(" (path: %s, created: %s)\n", cli.WhiteColor, info.Path, info.Created)
-		if info.Comment != "" {
-			cli.ColorPrintf("    Comment: %s\n", cli.WhiteColor, info.Comment)
+	for _, b := range branches {
+		cli.ColorPrintf("  - %s", cli.CyanColor, b.Name)
+		cli.ColorPrintf(" (path: %s, created: %s)\n", cli.WhiteColor, b.Path, b.Created.Format(time.RFC3339))
+		if b.Comment != "" {
+			cli.ColorPrintf("    Comment: %s\n", cli.WhiteColor, b.Comment)
 		}
 	}
 
@@ -145,23 +131,86 @@ func (a *App) getBranches() int {
 }
 
 func (a *App) addBranch() int {
-	cli.InfoPrefix("Adding branch...")
-
-	if err := a.initStorageStructure(); err != nil {
-		cli.ErrorPrefix("Failed to create app: " + err.Error())
+	if err := a.storage.CheckTokenValid(); err != nil {
+		cli.ErrorPrefix("Cloud storage not configured: " + err.Error())
+		cli.Info("Use 'Set Cloud Storage token' to configure")
 		return 0
 	}
+
+	if err := a.initStorageStructure(); err != nil {
+		cli.ErrorPrefix("Failed to init storage: " + err.Error())
+		return 0
+	}
+
+	var branchName string
+	msg := "Enter branch name: "
+	for {
+		cli.QuestionPrefix(msg)
+		fmt.Scanln(&branchName)
+
+		if branchName == "" {
+			msg = cli.ColorSprint("Branch name cannot be empty. Try again: ", cli.ErrorColor)
+			continue
+		}
+
+		exists, err := a.branchManager.BranchExists(branchName)
+		if err != nil {
+			cli.ErrorPrefix("Failed to check branch: " + err.Error())
+			return 0
+		}
+		if exists {
+			msg = cli.ColorSprint("Branch '"+branchName+"' already exists. Try again: ", cli.ErrorColor)
+			continue
+		}
+
+		break
+
+	}
+
+	cli.InfoPrefix("Adding branch...")
+
+	randomPath := generateRandomPath(32)
+
+	branch := &branch.Branch{
+		Name:    branchName,
+		Path:    randomPath,
+		Comment: "",
+		Created: time.Now(),
+	}
+
+	if err := a.branchManager.Create(branch); err != nil {
+		cli.ErrorPrefix("Failed to create branch: " + err.Error())
+		return 0
+	}
+
+	cli.SuccessPrefix("Branch successfully created.")
 
 	return 0
 }
 
+func generateRandomPath(length int) string {
+	const chars = "abcdefghijklmnopqrstuvwxyz0123456789"
+	b := make([]byte, length)
+	rand.Read(b)
+	for i := range b {
+		b[i] = chars[int(b[i])%len(chars)]
+	}
+	return string(b)
+}
+
 func (a *App) deleteBranch() int {
-	cli.InfoPrefix("Deleting branch...")
+	if err := a.storage.CheckTokenValid(); err != nil {
+		cli.ErrorPrefix("Cloud storage not configured: " + err.Error())
+		cli.Info("Use 'Set Cloud Storage token' to configure")
+		return 0
+	}
 
 	if err := a.initStorageStructure(); err != nil {
 		cli.ErrorPrefix("Failed to create app: " + err.Error())
 		return 0
 	}
+
+	cli.InfoPrefix("Deleting branch...")
 
 	return 0
 }
@@ -174,7 +223,7 @@ func (a *App) setCloudStorageToken() int {
 	tempStorage := a.factory(token)
 
 	if err := tempStorage.CheckTokenValid(); err != nil {
-		cli.ErrorPrefix("Invalid token: " + err.Error())
+		cli.ErrorPrefix("Invalid token")
 		return 0
 	}
 
@@ -197,12 +246,18 @@ func (a *App) manageBranch() int {
 		return 0
 	}
 
+	if err := a.storage.CheckTokenValid(); err != nil {
+		cli.ErrorPrefix("Cloud storage not configured: " + err.Error())
+		cli.Info("Use 'Set Cloud Storage token' to configure")
+		return 0
+	}
+
 	return 0
 }
 
 func (a *App) changeCompileCommands() int {
 	cli.InfoPrefix("Changing compile commands...")
-	// TODO: реализовать
+
 	return 0
 }
 

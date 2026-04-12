@@ -60,19 +60,19 @@ const (
 )
 
 func InfoPrefix(msg string) {
-	Info(INFO + msg + "\n")
+	InfoColor.Print(INFO + msg + "\n")
 }
 
 func ErrorPrefix(msg string) {
-	Error(ERROR + msg + "\n")
+	ErrorColor.Print(ERROR + msg + "\n")
 }
 
 func SuccessPrefix(msg string) {
-	Success(SUCCESS + msg + "\n")
+	SuccessColor.Print(SUCCESS + msg + "\n")
 }
 
 func QuestionPrefix(msg string) {
-	Question(QUESTION + msg)
+	QuestionColor.Print(QUESTION + msg)
 }
 
 func ClearConsole() {

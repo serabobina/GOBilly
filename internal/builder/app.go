@@ -4,27 +4,32 @@ import (
 	"Billy/internal/cli"
 	"Billy/internal/storage"
 	"encoding/json"
+	"fmt"
 	"os"
 )
 
 type App struct {
 	menu    *cli.Menu
 	storage storage.CloudStorage
+	factory storage.StorageFactory
+	token   string
 }
 
-func NewApp(storage storage.CloudStorage) (*App, error) {
-	app := &App{storage: storage}
+func NewApp() (*App, error) {
+	app := &App{}
 
-	if err := app.initStorageStructure(); err != nil {
-		return nil, err
-	}
+	app.token = loadToken()
+
+	app.factory = storage.NewLocalStorageFactory(StorageRoot)
+
+	app.storage = app.factory(app.token)
 
 	menu := cli.NewMenu(BillyGreeting, MenuTitle)
 
 	menu.Add(&cli.MenuItem{Name: MenuGetBranches, Handler: app.getBranches})
 	menu.Add(&cli.MenuItem{Name: MenuAddBranch, Handler: app.addBranch})
 	menu.Add(&cli.MenuItem{Name: MenuDeleteBranch, Handler: app.deleteBranch})
-	menu.Add(&cli.MenuItem{Name: MenuEditOAuth, Handler: app.editOAuth})
+	menu.Add(&cli.MenuItem{Name: MenuSetCloudStorageToken, Handler: app.setCloudStorageToken})
 	menu.Add(&cli.MenuItem{Name: MenuManageBranch, Handler: app.manageBranch})
 	menu.Add(&cli.MenuItem{Name: MenuChangeCompile, Handler: app.changeCompileCommands})
 	menu.Add(&cli.MenuItem{Name: MenuAbout, Handler: app.about})
@@ -70,12 +75,25 @@ func (a *App) initStorageStructure() error {
 	return nil
 }
 
+func loadToken() string {
+	data, err := os.ReadFile(CloudStorageToken)
+	if err != nil {
+		return ""
+	}
+	return string(data)
+}
+
 func (a *App) Run() {
 	a.menu.Run()
 }
 
 func (a *App) getBranches() int {
 	cli.InfoPrefix("Getting branches...")
+
+	if err := a.initStorageStructure(); err != nil {
+		cli.ErrorPrefix("Failed to create app: " + err.Error())
+		return 0
+	}
 
 	tmpFile, err := os.CreateTemp("", "config-*.json")
 
@@ -128,25 +146,57 @@ func (a *App) getBranches() int {
 
 func (a *App) addBranch() int {
 	cli.InfoPrefix("Adding branch...")
-	// TODO: реализовать
+
+	if err := a.initStorageStructure(); err != nil {
+		cli.ErrorPrefix("Failed to create app: " + err.Error())
+		return 0
+	}
+
 	return 0
 }
 
 func (a *App) deleteBranch() int {
 	cli.InfoPrefix("Deleting branch...")
-	// TODO: реализовать
+
+	if err := a.initStorageStructure(); err != nil {
+		cli.ErrorPrefix("Failed to create app: " + err.Error())
+		return 0
+	}
+
 	return 0
 }
 
-func (a *App) editOAuth() int {
-	cli.InfoPrefix("Editing OAuth token...")
-	// TODO: реализовать
+func (a *App) setCloudStorageToken() int {
+	cli.QuestionPrefix("Enter Yandex OAuth token: ")
+	var token string
+	fmt.Scanln(&token)
+
+	tempStorage := a.factory(token)
+
+	if err := tempStorage.CheckTokenValid(); err != nil {
+		cli.ErrorPrefix("Invalid token: " + err.Error())
+		return 0
+	}
+
+	if err := os.WriteFile(CloudStorageToken, []byte(token), 0600); err != nil {
+		cli.ErrorPrefix("Failed to save token: " + err.Error())
+		return 0
+	}
+
+	a.storage = a.factory(token)
+
+	cli.SuccessPrefix("Cloud storage token saved...")
 	return 0
 }
 
 func (a *App) manageBranch() int {
 	cli.InfoPrefix("Managing branch...")
-	// TODO: реализовать
+
+	if err := a.initStorageStructure(); err != nil {
+		cli.ErrorPrefix("Failed to create app: " + err.Error())
+		return 0
+	}
+
 	return 0
 }
 

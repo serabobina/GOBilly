@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -8,11 +9,25 @@ import (
 )
 
 type LocalStorage struct {
-	root string
+	root  string
+	token string
 }
 
-func NewLocalStorage(root string) *LocalStorage {
-	return &LocalStorage{root: root}
+func NewLocalStorage(root, token string) *LocalStorage {
+	return &LocalStorage{root: root, token: token}
+}
+
+func NewLocalStorageFactory(root string) StorageFactory {
+	return func(token string) CloudStorage {
+		return NewLocalStorage(root, token)
+	}
+}
+
+func (l *LocalStorage) CheckTokenValid() error {
+	if l.token == "" {
+		return errors.New("Invalid Token")
+	}
+	return nil
 }
 
 func (l *LocalStorage) Upload(localPath, remotePath string) error {

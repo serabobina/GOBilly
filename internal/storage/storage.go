@@ -1,6 +1,7 @@
 package storage
 
 type CloudStorage interface {
+	CheckTokenValid() error
 	Exists(path string) (bool, error)
 	IsFile(path string) (bool, error)
 	IsDir(path string) (bool, error)
@@ -12,3 +13,5 @@ type CloudStorage interface {
 	GetPublicLink(path string) (string, error)
 	CleanTrash() error
 }
+
+type StorageFactory func(token string) CloudStorage

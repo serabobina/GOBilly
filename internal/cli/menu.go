@@ -43,23 +43,26 @@ func (m *Menu) printItems() {
 	}
 }
 
-func (m *Menu) getChoice(choiceMsg, invalidChoiceMsg string) int {
-	var input string
-	msg := ColorSprint(choiceMsg, QuestionColor)
-
-	for {
-		fmt.Print(msg)
-		fmt.Scanln(&input)
-
+func (m *Menu) getChoice(choiceMsg, invalidChoiceMsg string) (int, error) {
+	check := func(input string) (bool, error) {
 		choice, err := strconv.Atoi(input)
 
-		if err == nil && choice > 0 && choice <= m.Count() {
-			return choice - 1
+		if err != nil {
+			return false, nil
 		}
-
-		msg = ColorSprint(invalidChoiceMsg, ErrorColor)
-
+		return choice > 0 && choice <= m.Count(), err
 	}
+
+	input, err := GetInputWithCheck(choiceMsg, invalidChoiceMsg, check)
+
+	if err != nil {
+		return 0, err
+	}
+
+	choice, _ := strconv.Atoi(input)
+
+	return choice, nil
+
 }
 func (m *Menu) Run() {
 	for {
@@ -69,11 +72,15 @@ func (m *Menu) Run() {
 
 		m.printItems()
 
-		index := m.getChoice(MsgPromptChoice, MsgInvalidChoice)
+		index, err := m.getChoice("Index of function: ", "Invalid index. Please try again: ")
+
+		if err != nil {
+			ColorPrintln("Failed to get choice: "+err.Error(), ErrorColor)
+		}
 
 		fmt.Println()
 
-		selected := m.items[index]
+		selected := m.items[index-1]
 
 		ans := selected.Handler()
 
@@ -81,9 +88,30 @@ func (m *Menu) Run() {
 			break
 		}
 
-		ColorPrint(MsgPressEnter, InfoColor)
+		ColorPrint("\nPress enter to continue... ", InfoColor)
 		fmt.Scanln()
 
 	}
 
+}
+
+func GetInputWithCheck(startInputMsg, invalidInputMsg string, check func(string) (bool, error)) (string, error) {
+	var input string
+	msg := startInputMsg
+
+	for {
+		fmt.Print(msg)
+		fmt.Scanln(&input)
+
+		status, err := check(input)
+		if err != nil {
+			return "", err
+		}
+
+		if status {
+			return input, nil
+		}
+
+		msg = ColorSprint(invalidInputMsg, ErrorColor)
+	}
 }

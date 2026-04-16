@@ -13,12 +13,18 @@ type LocalStorage struct {
 	token string
 }
 
+var LocalStorageInfo = StorageInfo{
+	Name:        "LocalStorage",
+	Description: "Local file system storage (for debug)",
+	Factory:     NewLocalStorageFactory(),
+}
+
 func NewLocalStorage(root, token string) *LocalStorage {
 	return &LocalStorage{root: root, token: token}
 }
 
-func NewLocalStorageFactory(root string) StorageFactory {
-	return func(token string) CloudStorage {
+func NewLocalStorageFactory() StorageFactory {
+	return func(root, token string) CloudStorage {
 		return NewLocalStorage(root, token)
 	}
 }

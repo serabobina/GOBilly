@@ -1,5 +1,9 @@
 package storage
 
+import (
+	"errors"
+)
+
 type CloudStorage interface {
 	CheckTokenValid() error
 	Exists(path string) (bool, error)
@@ -15,4 +19,24 @@ type CloudStorage interface {
 	UploadDir(localDir, remoteDir string) error
 }
 
-type StorageFactory func(token string) CloudStorage
+type StorageFactory func(root, token string) CloudStorage
+
+type StorageInfo struct {
+	Name        string
+	Description string
+	Factory     StorageFactory
+}
+
+var AvailableStorages = []StorageInfo{
+	LocalStorageInfo,
+}
+
+func GetStorageInfoWithName(name string) (*StorageInfo, error) {
+	for _, s := range AvailableStorages {
+		if s.Name == name {
+			return &s, nil
+		}
+	}
+
+	return nil, errors.New("Storage name not found")
+}

@@ -1,14 +1,4 @@
-package builder
-
-const (
-	StorageRoot       = "billy_storage"
-	BranchesDir       = "branches"
-	MainConfigFile    = "config.json"
-	BranchConfigFile  = "config.json"
-	BinDir            = "bin"
-	LogsDir           = "logs"
-	CloudStorageToken = ".cloud_storage_token"
-)
+package constants
 
 const (
 	BillyGreeting = `
@@ -26,12 +16,12 @@ const (
 
 	MenuTitle = "Billy Builder"
 
-	MenuGetBranches          = "Get branches"
-	MenuAddBranch            = "Add branch"
-	MenuDeleteBranch         = "Delete branch"
-	MenuSetCloudStorageToken = "Set Cloud Storage token"
-	MenuManageBranch         = "Manage branch"
-	MenuChangeCompile        = "Change compile commands"
-	MenuAbout                = "About"
-	MenuExit                 = "Exit"
+	MenuGetBranches     = "Get branches"
+	MenuAddBranch       = "Add branch"
+	MenuDeleteBranch    = "Delete branch"
+	MenuSetCloudStorage = "Set Cloud Storage"
+	MenuManageBranch    = "Manage branch"
+	MenuChangeCompile   = "Change compile commands"
+	MenuAbout           = "About"
+	MenuExit            = "Exit"
 )

@@ -1,10 +1,11 @@
 package storage
 
 import (
-	"errors"
+	"Billy/internal/errs"
 )
 
 type CloudStorage interface {
+	GetToken() string
 	CheckTokenValid() error
 	Exists(path string) (bool, error)
 	IsFile(path string) (bool, error)
@@ -38,5 +39,5 @@ func GetStorageInfoWithName(name string) (*StorageInfo, error) {
 		}
 	}
 
-	return nil, errors.New("Storage name not found")
+	return nil, errs.ErrStorageStorageNameNotFound
 }

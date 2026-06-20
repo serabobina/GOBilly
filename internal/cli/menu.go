@@ -1,8 +1,11 @@
 package cli
 
 import (
+	"bufio"
 	"fmt"
+	"os"
 	"strconv"
+	"strings"
 )
 
 type MenuItem struct {
@@ -96,12 +99,17 @@ func (m *Menu) Run() {
 }
 
 func GetInputWithCheck(startInputMsg, invalidInputMsg string, check func(string) (bool, error)) (string, error) {
-	var input string
 	msg := startInputMsg
 
 	for {
 		fmt.Print(msg)
-		fmt.Scanln(&input)
+		input, err := bufio.NewReader(os.Stdin).ReadString('\n')
+
+		if err != nil {
+			return "", err
+		}
+
+		input = strings.TrimSpace(input)
 
 		status, err := check(input)
 		if err != nil {

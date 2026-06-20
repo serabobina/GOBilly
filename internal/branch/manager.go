@@ -1,9 +1,9 @@
 package branch
 
 import (
+	"Billy/internal/errs"
 	"Billy/internal/storage"
 	"encoding/json"
-	"errors"
 	"os"
 	"time"
 )
@@ -23,7 +23,7 @@ func (m *Manager) GetBranches() ([]*Branch, error) {
 	}
 
 	defer os.Remove(tmpFile.Name())
-	defer tmpFile.Close()
+	tmpFile.Close()
 
 	if err := m.storage.Download("config.json", tmpFile.Name()); err != nil {
 		return nil, err
@@ -77,7 +77,7 @@ func (m *Manager) Create(branch *Branch) error {
 
 	for _, b := range branches {
 		if b.Name == branch.Name {
-			return errors.New("branch already exists")
+			return errs.ErrStorageBranchAlreadyExists
 		}
 	}
 
@@ -121,7 +121,6 @@ func (m *Manager) save(branches []*Branch) error {
 		return err
 	}
 	defer os.Remove(tmpFile.Name())
-	defer tmpFile.Close()
 
 	data, err := json.MarshalIndent(branchesMap, "", "  ")
 	if err != nil {
@@ -130,6 +129,8 @@ func (m *Manager) save(branches []*Branch) error {
 	if _, err := tmpFile.Write(data); err != nil {
 		return err
 	}
+
+	tmpFile.Close()
 
 	return m.storage.Upload(tmpFile.Name(), "config.json")
 }

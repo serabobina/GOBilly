@@ -2,22 +2,23 @@ package builder
 
 import (
 	"Billy/internal/config"
+	"Billy/internal/storage"
 	"os"
 )
 
-func (a *App) initStorageStructure() error {
+func initStorageStructure(storage storage.CloudStorage) error {
 
-	exists, err := a.storage.Exists("branches")
+	exists, err := storage.Exists("branches")
 	if err != nil {
 		return err
 	}
 	if !exists {
-		if err := a.storage.Mkdir("branches"); err != nil {
+		if err := storage.Mkdir("branches"); err != nil {
 			return err
 		}
 	}
 
-	exists, err = a.storage.Exists(config.MainConfigFile)
+	exists, err = storage.Exists(config.MainConfigFile)
 	if err != nil {
 		return err
 	}
@@ -28,16 +29,26 @@ func (a *App) initStorageStructure() error {
 			return err
 		}
 		defer os.Remove(tmpFile.Name())
-		defer tmpFile.Close()
 
 		if _, err := tmpFile.Write([]byte("{}")); err != nil {
 			return err
 		}
 
-		if err := a.storage.Upload(tmpFile.Name(), config.MainConfigFile); err != nil {
+		tmpFile.Close()
+
+		if err := storage.Upload(tmpFile.Name(), config.MainConfigFile); err != nil {
 			return err
 		}
 	}
+
+	return nil
+}
+
+func SetCloudStorage(storageToken, storageName string) error {
+	config.Update(func(s *config.Settings) {
+		s.StorageToken = storageToken
+		s.CloudStorageName = storageName
+	})
 
 	return nil
 }

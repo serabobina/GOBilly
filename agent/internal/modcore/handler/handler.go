@@ -1,44 +1,66 @@
 package handler
 
-import "Billy/agent/internal/controlChannel"
+import (
+	"Billy/agent/internal/modcore/types"
+	"Billy/pkg/controlChannel"
+)
 
-type Module struct {
-	Name              string
-	Preview           string
-	Description       string
-	Parent            *Module
-	Modules           []*Module
-	DocFunctions      []*DocFunction
-	CallbackFunctions []*CallbackFunction
-}
+func ModuleHandler(cc controlChannel.ControlChannel, i types.InvokeData, m *types.Module) error {
+	module_buttons := []controlChannel.Button{}
 
-func (m *Module) Handle() {
-	if m.Parent == nil {
-		return
+	for _, md := range m.Modules {
+		button := controlChannel.Button{
+			Name:    md.Name,
+			Preview: md.Preview,
+		}
+		module_buttons = append(module_buttons, button)
 	}
-	m.Parent.Modules = append(m.Parent.Modules, m)
+
+	for _, df := range m.DocFunctions {
+		button := controlChannel.Button{
+			Name:    df.Name,
+			Preview: df.Preview,
+		}
+		module_buttons = append(module_buttons, button)
+	}
+
+	for _, cf := range m.CallbackFunctions {
+		button := controlChannel.Button{
+			Name:    cf.Name,
+			Preview: cf.Preview,
+		}
+		module_buttons = append(module_buttons, button)
+	}
+
+	if m.Parent != nil {
+		back_button := controlChannel.Button{
+			Name:    m.BackName,
+			Preview: "back",
+		}
+		module_buttons = append(module_buttons, back_button)
+	}
+
+	module_markup := controlChannel.ReplyMarkup{
+		Buttons: module_buttons,
+	}
+	module_message := controlChannel.Message{
+		ChatID:      i.ChatID,
+		Text:        m.Description,
+		ReplyMarkup: &module_markup,
+	}
+	if err := cc.SendMessage(module_message); err != nil {
+		return err
+	}
+	return nil
 }
 
-type DocFunction struct {
-	Name            string
-	Preview         string
-	Documentation   string
-	Command         string
-	CommandCallback func() error
-	Parent          *Module
-}
-
-func (d *DocFunction) Handle() {
-	d.Parent.DocFunctions = append(d.Parent.DocFunctions, d)
-}
-
-type CallbackFunction struct {
-	Name     string
-	Preview  string
-	Callback func(cc controlChannel.ControlChannel, cd controlChannel.CallbackData) error
-	Parent   *Module
-}
-
-func (c *CallbackFunction) Handle() {
-	c.Parent.CallbackFunctions = append(c.Parent.CallbackFunctions, c)
+func DocFunctionHandler(cc controlChannel.ControlChannel, i types.InvokeData, df *types.DocFunction) error {
+	module_message := controlChannel.Message{
+		ChatID: i.ChatID,
+		Text:   df.Documentation,
+	}
+	if err := cc.SendMessage(module_message); err != nil {
+		return err
+	}
+	return nil
 }

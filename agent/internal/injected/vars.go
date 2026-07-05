@@ -5,5 +5,6 @@ var (
 	RawEncryptionKeys      = ""
 	RawCloudStorageName    = ""
 	RawCloudStorageToken   = ""
+	RawControlChannelName  = ""
 	RawControlChannelToken = ""
 )

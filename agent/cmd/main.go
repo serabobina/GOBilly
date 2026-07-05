@@ -1,14 +1,14 @@
 package main
 
 import (
+	"Billy/agent/internal/config"
 	"Billy/agent/internal/rat"
-	"Billy/agent/internal/settings"
 	"fmt"
 	"os"
 )
 
 func main() {
-	config, err := settings.Load()
+	config, err := config.Load()
 
 	if err != nil {
 		fmt.Print(err)

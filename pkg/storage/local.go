@@ -1,7 +1,7 @@
 package storage
 
 import (
-	"Billy/internal/errs"
+	"Billy/pkg/errs"
 	"io"
 	"os"
 	"path/filepath"

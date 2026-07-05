@@ -6,7 +6,7 @@ import (
 )
 
 type EncryptionKeys struct {
-	ConfigKey    string
+	SettingsKey  string
 	LogKey       string
 	KeyloggerKey string
 	Salt         string
@@ -14,10 +14,10 @@ type EncryptionKeys struct {
 
 func NewEncryptionKeys() *EncryptionKeys {
 	return &EncryptionKeys{
-		ConfigKey:    generateRandomString(24),
+		SettingsKey:  generateRandomString(24),
 		LogKey:       generateRandomString(24),
 		KeyloggerKey: generateRandomString(24),
-		Salt:         "Billy_is_the_best!",
+		Salt:         generateRandomString(24) + "_Billy_is_the_best!",
 	}
 }
 

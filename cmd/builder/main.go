@@ -3,13 +3,13 @@ package main
 import (
 	"Billy/internal/app"
 	"Billy/internal/cli"
-	"Billy/internal/config"
+	"Billy/internal/session"
 	"os"
-) //flag{10923847dfgdfgdfghh896}
+)
 
 func main() {
-	if err := config.Load(); err != nil {
-		cli.ErrorPrefix("Failed to load settings: " + err.Error())
+	if err := session.Load(); err != nil {
+		cli.ErrorPrefix("Failed to load session: " + err.Error())
 	}
 
 	runApp()

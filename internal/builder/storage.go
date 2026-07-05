@@ -1,8 +1,9 @@
 package builder
 
 import (
-	"Billy/internal/config"
-	"Billy/internal/storage"
+	"Billy/internal/session"
+	"Billy/pkg/constants"
+	"Billy/pkg/storage"
 	"os"
 )
 
@@ -18,7 +19,7 @@ func initStorageStructure(storage storage.CloudStorage) error {
 		}
 	}
 
-	exists, err = storage.Exists(config.MainConfigFile)
+	exists, err = storage.Exists(constants.MainConfigFile)
 	if err != nil {
 		return err
 	}
@@ -36,7 +37,7 @@ func initStorageStructure(storage storage.CloudStorage) error {
 
 		tmpFile.Close()
 
-		if err := storage.Upload(tmpFile.Name(), config.MainConfigFile); err != nil {
+		if err := storage.Upload(tmpFile.Name(), constants.MainConfigFile); err != nil {
 			return err
 		}
 	}
@@ -45,7 +46,7 @@ func initStorageStructure(storage storage.CloudStorage) error {
 }
 
 func SetCloudStorage(storageToken, storageName string) error {
-	config.Update(func(s *config.Settings) {
+	session.Update(func(s *session.Session) {
 		s.StorageToken = storageToken
 		s.CloudStorageName = storageName
 	})

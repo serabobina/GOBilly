@@ -4,9 +4,11 @@ import (
 	"Billy/internal/branch"
 	"Billy/internal/builder"
 	"Billy/internal/cli"
-	"Billy/internal/config"
-	"Billy/internal/errs"
-	"Billy/internal/storage"
+	"Billy/internal/session"
+	"Billy/pkg/constants"
+	"Billy/pkg/controlChannel"
+	"Billy/pkg/errs"
+	"Billy/pkg/storage"
 	"fmt"
 	"strconv"
 	"strings"
@@ -23,9 +25,9 @@ type App struct {
 }
 
 func NewApp() (*App, error) {
-	settings := config.Get()
+	s := session.Get()
 
-	StorageInfo, err := storage.GetStorageInfoWithName(settings.CloudStorageName)
+	StorageInfo, err := storage.GetStorageInfoWithName(s.CloudStorageName)
 	if err != nil {
 		return nil, err
 	}
@@ -35,11 +37,11 @@ func NewApp() (*App, error) {
 
 	app.storageInfo = StorageInfo
 
-	app.storageToken = settings.StorageToken
+	app.storageToken = s.StorageToken
 
 	app.storageFactory = StorageFactory
 
-	app.storage = app.storageFactory(config.StorageRoot, app.storageToken)
+	app.storage = app.storageFactory(constants.StorageRoot, app.storageToken)
 
 	app.branchManager = branch.NewManager(app.storage)
 
@@ -129,9 +131,12 @@ func (a *App) addBranch() int {
 		return 0
 	}
 
+	// ============ EDIT =============
+	controlChannelInfo := controlChannel.TelegramControlChannelInfo
+
 	cli.InfoPrefix("Adding branch...")
 
-	err = builder.AddBranch(a.storageInfo, a.storage, a.branchManager, branchName, botToken, telegramID)
+	err = builder.AddBranch(a.storageInfo, a.storage, a.branchManager, branchName, controlChannelInfo, botToken, telegramID)
 	if err != nil {
 		cli.ErrorPrefix("Error creating branch: " + err.Error())
 		cli.InfoPrefix("Restoring branch...")
@@ -196,7 +201,7 @@ func (a *App) setCloudStorage() int {
 	storage := storage.AvailableStorages[index-1]
 
 	checkToken := func(token string) (bool, error) {
-		tempStorage := storage.Factory(config.StorageRoot, token)
+		tempStorage := storage.Factory(constants.StorageRoot, token)
 
 		if err := tempStorage.CheckTokenValid(); err != nil {
 			return false, nil
@@ -220,7 +225,7 @@ func (a *App) setCloudStorage() int {
 
 	a.storageFactory = storage.Factory
 
-	a.storage = a.storageFactory(config.StorageRoot, a.storageToken)
+	a.storage = a.storageFactory(constants.StorageRoot, a.storageToken)
 
 	a.branchManager = branch.NewManager(a.storage)
 

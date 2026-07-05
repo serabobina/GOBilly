@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 	"sync"
 )
@@ -12,11 +11,12 @@ import (
 const DebugChatID = "9999"
 
 type DebugControlChannel struct {
-	token     string
-	running   bool
-	mu        sync.Mutex
-	commands  map[string]Command
-	callbacks map[string]Button
+	token        string
+	running      bool
+	mu           sync.Mutex
+	commands     map[string]Command
+	callbacks    map[string]Callback
+	lastKeyboard *ReplyMarkup
 }
 
 func (d *DebugControlChannel) SendMessage(msg Message) error {
@@ -31,19 +31,14 @@ func (d *DebugControlChannel) SendMessage(msg Message) error {
 		return fmt.Errorf("chat Id is required")
 	}
 
-	if msg.ChatID != DebugChatID {
-		return fmt.Errorf("invalid chat ID: %s (debug only supports %s)", msg.ChatID, DebugChatID)
-	}
-
 	fmt.Printf("\n[BILLY] %s\n", msg.Text)
 
 	if msg.ReplyMarkup != nil && len(msg.ReplyMarkup.Buttons) > 0 {
+		d.lastKeyboard = msg.ReplyMarkup
 		for i, btn := range msg.ReplyMarkup.Buttons {
 			fmt.Printf("%d) %s\n", i+1, btn.Preview)
 		}
 	}
-
-	fmt.Print("\n> ")
 
 	return nil
 }
@@ -62,17 +57,17 @@ func (d *DebugControlChannel) RegisterCommand(c Command) error {
 	return nil
 }
 
-func (d *DebugControlChannel) RegisterCallback(b Button) error {
+func (d *DebugControlChannel) RegisterCallback(c Callback) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
-	if _, exists := d.callbacks[b.Name]; exists {
-		return fmt.Errorf("callback %s already registered", b.Name)
+	if _, exists := d.callbacks[c.Name]; exists {
+		return fmt.Errorf("callback %s already registered", c.Name)
 	}
 
-	d.callbacks[b.Name] = b
+	d.callbacks[c.Name] = c
 
-	fmt.Printf("[DEBUG] Registered callback: %s (%s) -> %p\n", b.Name, b.Preview, b.Handler)
+	fmt.Printf("[DEBUG] Registered callback: %s -> %p\n", c.Name, c.Handler)
 	return nil
 }
 
@@ -92,7 +87,7 @@ func (d *DebugControlChannel) Run() error {
 	fmt.Println("Type numbers to press buttons. If you want to write command, write /command.")
 
 	for d.running {
-		fmt.Println("\n> ")
+		fmt.Print("> ")
 		if !scanner.Scan() {
 			break
 		}
@@ -103,10 +98,30 @@ func (d *DebugControlChannel) Run() error {
 			continue
 		}
 
-		if num, err := strconv.Atoi(input); err == nil && num > 0 {
-			fmt.Printf("[DEBUG] Button %d pressed\n", num) // Здесь допишем потом вызов этой функции
-			continue
-		}
+		//if num, err := strconv.Atoi(input); err == nil && num > 0 {
+		//var btn Button
+		//d.mu.Lock()
+		//if d.lastKeyboard != nil && num-1 < len(d.lastKeyboard.Buttons) {
+		//	btn = d.lastKeyboard.Buttons[num-1]
+		//} else {
+		//	d.mu.Unlock()
+		//	fmt.Printf("[DEBUG] Invalid button number: %d\n", num)
+		//	continue
+		//}
+		d.mu.Unlock()
+
+		//if btn.Handler != nil {
+		//	if err := btn.Handler(d, CallbackData{
+		//		Name:   btn.Name,
+		//		ChatID: DebugChatID,
+		//	}); err != nil {
+		//		fmt.Printf("[ERROR] %v\n", err)
+		//	}
+		//} else {
+		//	fmt.Printf("[DEBUG] No handler for button: %s\n", btn.Name)
+		//}
+		//	continue
+		//}
 
 		if strings.HasPrefix(input, "/") {
 			parts := strings.Fields(input)
@@ -118,7 +133,12 @@ func (d *DebugControlChannel) Run() error {
 			d.mu.Unlock()
 
 			if exists {
-				if err := cmd.Handler(args, DebugChatID); err != nil {
+				md := MessageData{
+					ChatID:    DebugChatID,
+					MessageID: DebugChatID,
+					FromUser:  DebugChatID,
+				}
+				if err := cmd.Handler(d, args, md); err != nil {
 					fmt.Printf("[ERROR] %v\n", err)
 				}
 			} else {
@@ -167,7 +187,7 @@ var DebugControlChannelInfo = ControlChannelInfo{
 }
 
 func NewDebugControlChannel(token string) *DebugControlChannel {
-	return &DebugControlChannel{token: token, commands: make(map[string]Command), callbacks: make(map[string]Button)}
+	return &DebugControlChannel{token: token, commands: make(map[string]Command), callbacks: make(map[string]Callback)}
 }
 
 func DebugControlChannelFactory(token string) ControlChannel {

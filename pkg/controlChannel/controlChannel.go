@@ -10,13 +10,17 @@ type ReplyMarkup struct {
 
 type Command struct {
 	Command string
-	Handler func(args []string, chatID string) error
+	Handler CommandHandler
+}
+
+type Callback struct {
+	Name    string
+	Handler CallbackHandler
 }
 
 type Button struct {
 	Name    string
 	Preview string
-	Handler func(data CallbackData) error
 }
 
 type Message struct {
@@ -25,8 +29,17 @@ type Message struct {
 	ReplyMarkup *ReplyMarkup
 }
 
+type CommandHandler func(cc ControlChannel, argc []string, m MessageData) error
+type CallbackHandler func(cc ControlChannel, cd CallbackData) error
+
 type CallbackData struct {
 	Name      string
+	ChatID    string
+	MessageID string
+	FromUser  string
+}
+
+type MessageData struct {
 	ChatID    string
 	MessageID string
 	FromUser  string
@@ -37,7 +50,7 @@ type ControlChannel interface {
 
 	RegisterCommand(Command) error
 
-	RegisterCallback(Button) error
+	RegisterCallback(Callback) error
 
 	Run() error
 
@@ -56,6 +69,7 @@ type ControlChannelInfo struct {
 
 var AvailableControlChannels = []ControlChannelInfo{
 	DebugControlChannelInfo,
+	TelegramControlChannelInfo,
 }
 
 func GetInfoWithName(name string) (*ControlChannelInfo, error) {

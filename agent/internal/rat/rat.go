@@ -29,18 +29,19 @@ func Run() error {
 		if err := selfInstalling(); err != nil {
 			return err
 		}
-	}
+	} else {
 
-	guardprocesses.New().BackgroundTasks()
+		guardprocesses.New().BackgroundTasks()
 
-	if err := initializeModules(); err != nil {
-		fmt.Printf("Failed to initialize modules: %v\n", err)
-		return err
-	}
+		if err := initializeModules(); err != nil {
+			fmt.Printf("Failed to initialize modules: %v\n", err)
+			return err
+		}
 
-	if err := runControlChannel(); err != nil {
-		fmt.Printf("Control channel error: %v\n", err)
-		return err
+		if err := runControlChannel(); err != nil {
+			fmt.Printf("Control channel error: %v\n", err)
+			return err
+		}
 	}
 	return nil
 }
@@ -65,7 +66,7 @@ func runControlChannel() error {
 		return err
 	}
 
-	storage := c.CloudStorageFactory("billy_storage/", c.CloudStorageToken)
+	storage := c.CloudStorageFactory(constants.StorageRoot, c.CloudStorageToken)
 
 	cc := c.ControlChannelFactory(c.ControlChannelToken)
 

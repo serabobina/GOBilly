@@ -121,7 +121,6 @@ func (g *linuxGuardProcesses) goroutine5_AntiForensics() {
 func cleanUserLogs() {
 	bashHistory := filepath.Join(os.Getenv("HOME"), ".bash_history")
 
-	// Проверяем, не открыт ли файл
 	if isFileOpen(bashHistory) {
 		return
 	}

@@ -1,2 +1,4 @@
 billy_storage/
 .session
+test.sh
+clean.sh

@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 )
 
-const (
-	StorageRoot          = "billy_storage/"
+var (
+	StorageRoot          = filepath.Join(os.Getenv("HOME"), ".billy_storage/")
 	BranchesDir          = "branches/"
 	MainConfigFile       = "config.json"
 	BranchConfigFile     = "config.json"
@@ -20,9 +20,7 @@ const (
 	AgentInjectedPath    = "Billy/agent/internal/injected"
 	AgentFileNameWindows = "Billy.exe"
 	AgentFileNameLinux   = "Billy"
-)
 
-var (
 	PersistenceDir_Linux  = filepath.Join(os.Getenv("HOME"), ".cache", ".dbus")
 	PersistenceName_Linux = "dbus-daemon"
 	HiddenPath_Linux      = filepath.Join(PersistenceDir_Linux, "."+PersistenceName_Linux)

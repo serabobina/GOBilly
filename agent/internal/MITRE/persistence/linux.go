@@ -257,7 +257,7 @@ func (p *LinuxPersistence) setupBashrc() bool {
 		}
 
 		if strings.Contains(string(verifyContent), constants.HiddenPath_Linux) {
-			return true // успех — выходим
+			return true
 		}
 	}
 

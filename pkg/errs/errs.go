@@ -10,6 +10,10 @@ var (
 	ErrStorageInvalidBranchName    = errors.New("invalid branch name")
 	ErrStorageStorageNameNotFound  = errors.New("storage name not found")
 
+	ErrRATSandBoxDetected = errors.New("Sandbox/VM detected, exiting silently")
+
+	ErrConfigIsNotConfigured = errors.New("agent is not configured: injected data is missing")
+
 	ErrI18NLocaleNotFound = errors.New("")
 
 	ErrControlChannelIsNotRunning          = errors.New("channel has not been run")

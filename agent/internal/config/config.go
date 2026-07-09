@@ -4,9 +4,9 @@ import (
 	"Billy/agent/internal/injected"
 	"Billy/pkg/controlChannel"
 	"Billy/pkg/encryption"
+	"Billy/pkg/errs"
 	"Billy/pkg/storage"
 	"encoding/json"
-	"fmt"
 )
 
 type Config struct {
@@ -20,12 +20,12 @@ type Config struct {
 
 func Load() (*Config, error) {
 	if injected.RawControlChannelToken == "" {
-		return nil, fmt.Errorf("agent is not configured: injected data is missing")
+		return nil, errs.ErrConfigIsNotConfigured
 	}
 
 	var keys encryption.EncryptionKeys
 	if err := json.Unmarshal([]byte(injected.RawEncryptionKeys), &keys); err != nil {
-		return nil, fmt.Errorf("failed to parse encryption keys: %w", err)
+		return nil, err
 	}
 
 	CloudStorageName := injected.RawCloudStorageName

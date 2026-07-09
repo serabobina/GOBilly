@@ -4,6 +4,7 @@
 package persistence
 
 import (
+	"Billy/agent/internal/logger"
 	"Billy/pkg/constants"
 	"Billy/pkg/errs"
 	"fmt"
@@ -29,7 +30,7 @@ func (p *WindowsPersistence) CheckExists() bool {
 }
 
 func (p *WindowsPersistence) Setup() error {
-	fmt.Println("[*] Windows: Setting up persistence (chain of attempts)")
+	logger.Info("[*] Windows: Setting up persistence (chain of attempts)")
 
 	methods := []func() bool{
 		p.setupRegistryRun,
@@ -42,10 +43,10 @@ func (p *WindowsPersistence) Setup() error {
 
 	for _, method := range methods {
 		if method() {
-			fmt.Println("[+] Persistence: SUCCESS")
+			logger.Info("[+] Persistence: SUCCESS. ")
 			return nil
 		}
-		fmt.Println("[-] Method failed, trying next...")
+		logger.Info("[-] Method failed, trying next...")
 	}
 
 	return errs.ErrMITREPersistenceAllMethodsFailed

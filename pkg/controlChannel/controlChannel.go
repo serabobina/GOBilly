@@ -29,7 +29,7 @@ type Message struct {
 	ReplyMarkup *ReplyMarkup
 }
 
-type CommandHandler func(cc ControlChannel, argc []string, m MessageData) error
+type CommandHandler func(cc ControlChannel, args []string, md MessageData) error
 type CallbackHandler func(cc ControlChannel, cd CallbackData) error
 
 type CallbackData struct {

@@ -34,7 +34,9 @@ type Module struct {
 }
 
 func (m *Module) Handle() {
-	m.Parent.Modules = append(m.Parent.Modules, m)
+	if m.Parent != nil {
+		m.Parent.Modules = append(m.Parent.Modules, m)
+	}
 }
 
 type DocFunction struct {

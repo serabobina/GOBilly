@@ -1,0 +1,27 @@
+"Common.Yes" = "Да"
+"Common.No" = "Нет"
+"Common.Processing" = "Обработка..."
+"Common.Success" = "Успешно"
+"Common.AccessDenied" = "Доступ запрещён"
+"Common.Back" = "Назад"
+
+"Errors.InvalidArgs" = "Неверные аргументы: %v"
+
+"Root_module.Preview" = " "
+"Root_module.Description" = "RAT активен!"
+
+"Menu_module.Preview" = "🗒 Меню"
+"Menu_module.Description" = "Список всех модулей."
+
+"Menu_module.About_function.Preview" = "О программе"
+
+"Settings_module.Preview" = "⚙️ Настройки"
+"Settings_module.Description" = "Настройки RAT."
+
+"Settings_module.Language_function.Preview" = "Язык"
+"Settings_module.Language_function.Description" = """Текущий язык: %s
+Чтобы изменить язык, используйте <code>/language en</code>.
+
+Доступные языки:
+%s"""
+"Settings_module.Language_function.LanguageSuccessfullyChanged" = "Язык успешно изменён"

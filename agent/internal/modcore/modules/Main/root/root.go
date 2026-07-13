@@ -7,11 +7,13 @@ import (
 
 var RootModule = &types.Module{
 	Name:        "root",
-	Preview:     "Root",
-	Description: "Root module",
+	Preview:     "Root_module.Preview",
+	Description: "Root_module.Description",
 	Command:     "/start",
 }
 
 func InitModule() {
-	registry.RegisterModule(*RootModule)
+	RootModule.Handle()
+
+	registry.RegisterModule(RootModule)
 }

@@ -184,7 +184,7 @@ func (t *TelegramControlChannel) handleCallback(callback *tgbotapi.CallbackQuery
 	if !exists {
 		t.SendMessage(Message{
 			ChatID: chatID,
-			Text:   fmt.Sprintf("❌ Unknown callback: %s", cbName),
+			Text:   fmt.Sprintf("❌ Unknown callback: %s, all callbacks: %v", cbName, t.callbacks),
 		})
 		fmt.Println(t.callbacks)
 		return
@@ -201,7 +201,7 @@ func (t *TelegramControlChannel) handleCallback(callback *tgbotapi.CallbackQuery
 			fmt.Printf("[ERROR] Telegram callback error: %v\n", err)
 			t.SendMessage(Message{
 				ChatID: chatID,
-				Text:   fmt.Sprintf("❌ Error: %v", err),
+				Text:   fmt.Sprintf("❌ Error: %v", fmt.Sprintf("Debug. Name: %s, Handler: %v. Error %s", cb.Name, cb.Handler, err.Error())),
 			})
 		}
 

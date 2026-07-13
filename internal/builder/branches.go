@@ -87,10 +87,10 @@ func createLocalBranchStructure(tmpDir string, controlChannelToken, userID strin
 		Forbidden: []string{},
 	}
 	userSettings := settings.UserSettings{
-		Language:    "eng",
 		Permissions: permissions,
 	}
 	generalSettings := settings.GeneralSettings{
+		Language:   "en",
 		Keylogger:  0,
 		MainUserID: userID,
 	}

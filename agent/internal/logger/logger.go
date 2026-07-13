@@ -47,18 +47,7 @@ func InitDefault() {
 	})
 }
 
-func Debug(msg string, args ...interface{}) {
-	slog.Debug(msg, args...)
-}
-
-func Info(msg string, args ...interface{}) {
-	slog.Info(msg, args...)
-}
-
-func Warn(msg string, args ...interface{}) {
-	slog.Warn(msg, args...)
-}
-
-func Error(msg string, args ...interface{}) {
-	slog.Error(msg, args...)
-}
+func Debug(msg string, args ...interface{}) { slog.Debug(msg, args...) }
+func Info(msg string, args ...interface{})  { slog.Info(msg, args...) }
+func Warn(msg string, args ...interface{})  { slog.Warn(msg, args...) }
+func Error(msg string, args ...interface{}) { slog.Error(msg, args...) }

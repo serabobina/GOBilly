@@ -7,27 +7,18 @@ import (
 	"Billy/pkg/controlChannel"
 )
 
-var Menu_module = types.Module{
+var Menu_module = &types.Module{
 	Name:        "menu",
-	Preview:     "Menu",
-	Description: "Menu module",
+	Preview:     "Menu_module.Preview",
+	Description: "Menu_module.Description",
 	Parent:      root.RootModule,
 }
 
 var About_function = types.CallbackFunction{
 	Name:    "about",
-	Preview: "About",
+	Preview: "Menu_module.About_function.Preview",
 	Handler: About,
-	Parent:  &Menu_module,
-}
-
-var Author_function = types.DocFunction{
-	Name:          "author",
-	Preview:       "Author",
-	Documentation: "This func show you the author. Syntax: /author",
-	Parent:        &Menu_module,
-	Command:       "/author",
-	Handler:       Author,
+	Parent:  Menu_module,
 }
 
 func About(cc controlChannel.ControlChannel, cd controlChannel.CallbackData) error {
@@ -39,21 +30,10 @@ func About(cc controlChannel.ControlChannel, cd controlChannel.CallbackData) err
 	return nil
 }
 
-func Author(cc controlChannel.ControlChannel, argc []string, md controlChannel.MessageData) error {
-	author_message := controlChannel.Message{
-		ChatID: md.ChatID,
-		Text:   "The author is SeRaBoBiNa...",
-	}
-	cc.SendMessage(author_message)
-	return nil
-}
-
 func InitModule() {
 	Menu_module.Handle()
 	About_function.Handle()
-	Author_function.Handle()
 
 	registry.RegisterModule(Menu_module)
 	registry.RegisterCallbackFunction(About_function)
-	registry.RegisterDocFunction(Author_function)
 }

@@ -1,17 +1,26 @@
 package handler
 
 import (
+	"Billy/agent/internal/i18n"
+	"Billy/agent/internal/logger"
 	"Billy/agent/internal/modcore/types"
 	"Billy/pkg/controlChannel"
+	"fmt"
 )
 
 func ModuleHandler(cc controlChannel.ControlChannel, i types.InvokeData, m *types.Module) error {
 	module_buttons := []controlChannel.Button{}
 
+	logger.Info(m.Name)
+	logger.Info(fmt.Sprint(m.Modules))
+	logger.Info(fmt.Sprint(m.DocFunctions))
+	logger.Info(fmt.Sprint(m.CallbackFunctions))
+	logger.Info(fmt.Sprint(m.BackName))
+
 	for _, md := range m.Modules {
 		button := controlChannel.Button{
 			Name:    md.Name,
-			Preview: md.Preview,
+			Preview: i18n.T(md.Preview),
 		}
 		module_buttons = append(module_buttons, button)
 	}
@@ -19,7 +28,7 @@ func ModuleHandler(cc controlChannel.ControlChannel, i types.InvokeData, m *type
 	for _, df := range m.DocFunctions {
 		button := controlChannel.Button{
 			Name:    df.Name,
-			Preview: df.Preview,
+			Preview: i18n.T(df.Preview),
 		}
 		module_buttons = append(module_buttons, button)
 	}
@@ -27,15 +36,15 @@ func ModuleHandler(cc controlChannel.ControlChannel, i types.InvokeData, m *type
 	for _, cf := range m.CallbackFunctions {
 		button := controlChannel.Button{
 			Name:    cf.Name,
-			Preview: cf.Preview,
+			Preview: i18n.T(cf.Preview),
 		}
 		module_buttons = append(module_buttons, button)
 	}
 
 	if m.Parent != nil {
 		back_button := controlChannel.Button{
-			Name:    m.BackName,
-			Preview: "back",
+			Name:    m.Parent.BackName,
+			Preview: i18n.T("Common.Back"),
 		}
 		module_buttons = append(module_buttons, back_button)
 	}
@@ -43,9 +52,11 @@ func ModuleHandler(cc controlChannel.ControlChannel, i types.InvokeData, m *type
 	module_markup := controlChannel.ReplyMarkup{
 		Buttons: module_buttons,
 	}
+
+	text := fmt.Sprintf("%s\n\n%s", i18n.T(m.Preview), i18n.T(m.Description))
 	module_message := controlChannel.Message{
 		ChatID:      i.ChatID,
-		Text:        m.Description,
+		Text:        text,
 		ReplyMarkup: &module_markup,
 	}
 	if err := cc.SendMessage(module_message); err != nil {

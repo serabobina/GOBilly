@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"Billy/agent/internal/logger"
 	"Billy/agent/internal/modcore/auth"
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/types"
@@ -26,36 +27,37 @@ type Callback struct {
 	Handler controlChannel.CallbackHandler
 }
 
-func RegisterModule(m types.Module) {
-	if m.Parent != nil {
-		rand.Seed(time.Now().UnixNano())
-		m.BackName = "back_" + fmt.Sprintf("%d", rand.Intn(99999999999))
+func RegisterModule(m *types.Module) {
 
-		RegisterCallback(Callback{
-			Name: m.BackName,
-			Handler: func(cc controlChannel.ControlChannel, cd controlChannel.CallbackData) error {
-				i := types.InvokeDataFromCallback(cd)
+	rand.Seed(time.Now().UnixNano())
+	m.BackName = "back_" + m.Name + "_" + fmt.Sprintf("%d", rand.Intn(99999999999))
 
-				return handler.ModuleHandler(cc, i, m.Parent)
-			},
-		})
-	}
-	c := Callback{
+	logger.Info(fmt.Sprintf("Registred backfunc callback: name: %s, module: %s", m.BackName, m.Name))
+
+	RegisterCallback(Callback{
+		Name: m.BackName,
+		Handler: func(cc controlChannel.ControlChannel, cd controlChannel.CallbackData) error {
+			i := types.InvokeDataFromCallback(cd)
+
+			return handler.ModuleHandler(cc, i, m)
+		},
+	})
+
+	RegisterCallback(Callback{
 		Name: m.Name,
 		Handler: func(cc controlChannel.ControlChannel, cd controlChannel.CallbackData) error {
 			i := types.InvokeDataFromCallback(cd)
-			return handler.ModuleHandler(cc, i, &m)
+			return handler.ModuleHandler(cc, i, m)
 		},
-	}
-	RegisterCallback(c)
+	})
 
 	if m.Command != "" {
 		cmd := Command{
 			Name:    m.Name,
 			Command: m.Command,
-			Handler: func(cc controlChannel.ControlChannel, argc []string, md controlChannel.MessageData) error {
+			Handler: func(cc controlChannel.ControlChannel, args []string, md controlChannel.MessageData) error {
 				i := types.InvokeDataFromMessage(md)
-				return handler.ModuleHandler(cc, i, &m)
+				return handler.ModuleHandler(cc, i, m)
 			},
 		}
 		RegisterCommand(cmd)
@@ -115,10 +117,10 @@ func callback_handler_with_checking_access(c Callback) controlChannel.CallbackHa
 }
 
 func command_handler_with_checking_access(c Command) controlChannel.CommandHandler {
-	return func(cc controlChannel.ControlChannel, argc []string, md controlChannel.MessageData) error {
+	return func(cc controlChannel.ControlChannel, args []string, md controlChannel.MessageData) error {
 		if err := auth.CheckAccess(md.FromUser, c.Name); err != nil {
 			return err
 		}
-		return c.Handler(cc, argc, md)
+		return c.Handler(cc, args, md)
 	}
 }

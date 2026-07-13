@@ -20,12 +20,12 @@ type Settings struct {
 }
 
 type GeneralSettings struct {
+	Language   string `json:"language"`
 	Keylogger  int
 	MainUserID string
 }
 
 type UserSettings struct {
-	Language    string      `json:"language"`
 	Permissions Permissions `json:"permissions"`
 }
 

@@ -1,0 +1,32 @@
+"Common.Yes" = "Yes"
+"Common.No" = "No"
+"Common.Processing" = "Processing..."
+"Common.Success" = "Success"
+"Common.AccessDenied" = "Access denied"
+"Common.Back" = "back"
+
+"Errors.InvalidArgs" = "Invalid arguments: %v"
+
+
+"Root_module.Preview" = " "
+"Root_module.Description" = "RAT is active!"  
+
+"Menu_module.Preview" = "🗒 Menu"
+"Menu_module.Description" = "List all modules."
+
+"Menu_module.About_function.Preview" = "About"
+
+"Settings_module.Preview" = "⚙️ Settings"
+"Settings_module.Description" = "Settings of the RAT."
+
+"Settings_module.Language_function.Preview" = "Language"
+"Settings_module.Language_function.Description" = """Current language: %s
+To change language, use <code>/language en</code>.
+
+Available languages:
+%s"""
+"Settings_module.Language_function.LanguageSuccessfullyChanged" = "Language successfully changed"
+
+
+"Security_module.Preview" = "🔒 Security"
+"Security_module.Description" = "Security settings of RAT"

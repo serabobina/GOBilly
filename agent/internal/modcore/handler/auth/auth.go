@@ -5,8 +5,8 @@ import (
 	"Billy/pkg/settings"
 )
 
-func CheckAccess(userID, actionName string) error {
-	s := settings.Get()
+func CheckAccess(Settings *settings.Settings, userID, actionName string) error {
+	s := Settings.Get()
 
 	users := &s.Users
 

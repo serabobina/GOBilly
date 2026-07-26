@@ -25,25 +25,20 @@ type App struct {
 }
 
 func NewApp() (*App, error) {
-	s := session.Get()
-
-	StorageInfo, err := storage.GetStorageInfoWithName(s.CloudStorageName)
-	if err != nil {
-		return nil, err
-	}
-	StorageFactory := StorageInfo.Factory
-
 	app := &App{}
 
-	app.storageInfo = StorageInfo
+	s := session.Get()
 
-	app.storageToken = s.StorageToken
-
-	app.storageFactory = StorageFactory
-
-	app.storage = app.storageFactory(constants.StorageRoot, app.storageToken)
-
-	app.branchManager = branch.NewManager(app.storage)
+	if s.IsConfigured() {
+		StorageInfo, err := storage.GetStorageInfoWithName(s.CloudStorageName)
+		if err == nil {
+			app.storageInfo = StorageInfo
+			app.storageToken = s.StorageToken
+			app.storageFactory = StorageInfo.Factory
+			app.storage = app.storageFactory(constants.StorageRoot, app.storageToken)
+			app.branchManager = branch.NewManager(app.storage)
+		}
+	}
 
 	app.initMenu()
 
@@ -51,12 +46,12 @@ func NewApp() (*App, error) {
 }
 
 func (a *App) initMenu() {
-	// Создаем меню заново, используя свежие переводы из пакета i18n
 	menu := cli.NewMenu("\n ███████████   ███  ████  ████            \n▒▒███▒▒▒▒▒███ ▒▒▒  ▒▒███ ▒▒███            \n ▒███    ▒███ ████  ▒███  ▒███  █████ ████\n ▒██████████ ▒▒███  ▒███  ▒███ ▒▒███ ▒███ \n ▒███▒▒▒▒▒███ ▒███  ▒███  ▒███  ▒███ ▒███ \n ▒███    ▒███ ▒███  ▒███  ▒███  ▒███ ▒███ \n ███████████  █████ █████ █████ ▒▒███████ \n▒▒▒▒▒▒▒▒▒▒▒  ▒▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒▒   ▒▒▒▒▒███ \n                                 ███ ▒███ \n                                ▒▒██████  \n                                 ▒▒▒▒▒▒  ", "Billy Builder")
 
-	menu.Add(&cli.MenuItem{Name: "Get branches", Handler: a.getBranches})
-	menu.Add(&cli.MenuItem{Name: "Add branch", Handler: a.addBranch})
-	menu.Add(&cli.MenuItem{Name: "Delete branch", Handler: a.deleteBranch})
+	menu.Add(&cli.MenuItem{Name: "Get branches", Handler: a.requireSession(a.getBranches)})
+	menu.Add(&cli.MenuItem{Name: "Add branch", Handler: a.requireSession(a.addBranch)})
+	menu.Add(&cli.MenuItem{Name: "Delete branch", Handler: a.requireSession(a.deleteBranch)})
+
 	menu.Add(&cli.MenuItem{Name: "Set Cloud Storage", Handler: a.setCloudStorage})
 	menu.Add(&cli.MenuItem{Name: "About", Handler: a.about})
 	menu.Add(&cli.MenuItem{Name: "Exit", Handler: a.exit})
@@ -66,6 +61,22 @@ func (a *App) initMenu() {
 
 func (a *App) Run() {
 	a.menu.Run()
+}
+
+func (a *App) requireSession(handler func() int) func() int {
+	return func() int {
+		s := session.Get()
+
+		if !s.IsConfigured() {
+			cli.InfoPrefix("Session is not configured. Please set up Cloud Storage first.")
+
+			if res := a.setCloudStorage(); res != 0 {
+				return res
+			}
+		}
+
+		return handler()
+	}
 }
 
 func (a *App) getBranches() int {
@@ -109,34 +120,50 @@ func (a *App) addBranch() int {
 		return 0
 	}
 
-	checkbotToken := func(token string) (bool, error) {
-		return true, nil
-	}
-	botToken, err := cli.GetInputWithCheck("Enter Telegram bot token: ", "Invalid token. Try again: ", checkbotToken)
-	if err != nil {
-		cli.ErrorPrefix("Failed to get Telegram bot token: " + err.Error())
-		return 0
+	cli.Info("\nAvailable control channels:")
+	for i, cc := range controlChannel.AvailableControlChannels {
+		cli.ColorPrintf("%d) ", cli.CyanColor, i+1)
+		cli.ColorPrintf("%s    %s\n", cli.WhiteColor, cc.Name, cc.Description)
 	}
 
-	checktelegramID := func(telegramID string) (bool, error) {
-		id, err := strconv.Atoi(telegramID)
+	checkChannelIndex := func(input string) (bool, error) {
+		choice, err := strconv.Atoi(input)
 		if err != nil {
 			return false, nil
 		}
-		return id > 0, nil
+		return choice > 0 && choice <= len(controlChannel.AvailableControlChannels), nil
 	}
-	telegramID, err := cli.GetInputWithCheck("Enter your Telegram ID: ", "Invalid ID. Try again: ", checktelegramID)
+
+	choice, err := cli.GetInputWithCheck("Index of control channel: ", "Invalid index. Try again: ", checkChannelIndex)
 	if err != nil {
-		cli.ErrorPrefix("Failed to get Telegram ID: " + err.Error())
+		cli.ErrorPrefix("Failed to get control channel: " + err.Error())
+		return 0
+	}
+	index, _ := strconv.Atoi(choice)
+
+	controlChannelInfo := controlChannel.AvailableControlChannels[index-1]
+
+	checkControlChannelToken := func(token string) (bool, error) {
+		return strings.TrimSpace(token) != "", nil
+	}
+	controlChannelToken, err := cli.GetInputWithCheck(fmt.Sprintf("Enter %s token: ", controlChannelInfo.Name), "Invalid token. Try again: ", checkControlChannelToken)
+	if err != nil {
+		cli.ErrorPrefix("Failed to get token: " + err.Error())
 		return 0
 	}
 
-	// ============ EDIT =============
-	controlChannelInfo := controlChannel.TelegramControlChannelInfo
+	checkUserID := func(userID string) (bool, error) {
+		return strings.TrimSpace(userID) != "", nil
+	}
+	userID, err := cli.GetInputWithCheck(fmt.Sprintf("Enter your user ID for %s (e.g. Telegram ID): ", controlChannelInfo.Name), "Invalid ID. Try again: ", checkUserID)
+	if err != nil {
+		cli.ErrorPrefix("Failed to get User ID: " + err.Error())
+		return 0
+	}
 
 	cli.InfoPrefix("Adding branch...")
 
-	err = builder.AddBranch(a.storageInfo, a.storage, a.branchManager, branchName, controlChannelInfo, botToken, telegramID)
+	err = builder.AddBranch(a.storageInfo, a.storage, a.branchManager, branchName, controlChannelInfo, controlChannelToken, userID)
 	if err != nil {
 		cli.ErrorPrefix("Error creating branch: " + err.Error())
 		cli.InfoPrefix("Restoring branch...")
@@ -204,14 +231,14 @@ func (a *App) setCloudStorage() int {
 		tempStorage := storage.Factory(constants.StorageRoot, token)
 
 		if err := tempStorage.CheckTokenValid(); err != nil {
-			return false, nil
+			return false, err
 		}
 		return true, nil
 	}
 
 	storageToken, err := cli.GetInputWithCheck("Cloud storage token: ", "Invalid token. Try again: ", checkToken)
 	if err != nil {
-		cli.ErrorPrefix("Failed to get cloud storage")
+		cli.ErrorPrefix("Failed to get cloud storage: " + err.Error())
 		return 0
 	}
 

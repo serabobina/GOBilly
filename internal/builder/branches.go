@@ -65,7 +65,7 @@ func AddBranch(storageInfo *storage.StorageInfo, storage storage.CloudStorage, b
 		return err
 	}
 
-	if err := createLocalBranchStructure(tmpDir, controlChannelToken, telegramID, *encryptionKeys); err != nil {
+	if err := createLocalBranchStructure(tmpDir, telegramID, *encryptionKeys); err != nil {
 		return err
 	}
 
@@ -78,7 +78,7 @@ func AddBranch(storageInfo *storage.StorageInfo, storage storage.CloudStorage, b
 
 }
 
-func createLocalBranchStructure(tmpDir string, controlChannelToken, userID string, encryptionKeys encryption.EncryptionKeys) error {
+func createLocalBranchStructure(tmpDir string, userID string, encryptionKeys encryption.EncryptionKeys) error {
 	os.MkdirAll(filepath.Join(tmpDir, constants.BinDir), 0755)
 	os.MkdirAll(filepath.Join(tmpDir, constants.LogsDir), 0755)
 
@@ -95,7 +95,7 @@ func createLocalBranchStructure(tmpDir string, controlChannelToken, userID strin
 		MainUserID: userID,
 	}
 
-	branchConfig := settings.Settings{
+	branchConfig := settings.SettingsRoot{
 		General: generalSettings,
 		Users:   make(map[string]settings.UserSettings),
 	}
@@ -110,12 +110,10 @@ func createLocalBranchStructure(tmpDir string, controlChannelToken, userID strin
 		return err
 	}
 
-	os.WriteFile(filepath.Join(tmpDir, constants.LogsDir, constants.LogFile), []byte{}, 0644)
-
 	return nil
 }
 
-func encryptConfig(config settings.Settings, key string, salt string) (string, error) {
+func encryptConfig(config settings.SettingsRoot, key string, salt string) (string, error) {
 	data, err := json.Marshal(config)
 	if err != nil {
 		return "", err
@@ -151,7 +149,7 @@ func compileRAT(tmpDir string, controlChannelName, controlChannelToken, branchPa
 		"-X '%[1]s.RawControlChannelToken=%[3]s' "+
 		"-X '%[1]s.RawBranchPath=%[4]s' "+
 		"-X '%[1]s.RawEncryptionKeys=%[5]s' "+
-		"-X '%[1]s.RawCloudStorageName=%[6]s'"+
+		"-X '%[1]s.RawCloudStorageName=%[6]s' "+
 		"-X '%[1]s.RawCloudStorageToken=%[7]s' ",
 		pkgPath, controlChannelName, controlChannelToken, branchPath, string(encryptionKeysJson), cloudStorageName, cloudStorageToken)
 
@@ -164,7 +162,7 @@ func compileRAT(tmpDir string, controlChannelName, controlChannelToken, branchPa
 		"-X '%[1]s.RawControlChannelToken=%[3]s' "+
 		"-X '%[1]s.RawBranchPath=%[4]s' "+
 		"-X '%[1]s.RawEncryptionKeys=%[5]s' "+
-		"-X '%[1]s.RawCloudStorageName=%[6]s'"+
+		"-X '%[1]s.RawCloudStorageName=%[6]s' "+
 		"-X '%[1]s.RawCloudStorageToken=%[7]s' ",
 		pkgPath, controlChannelName, controlChannelToken, branchPath, string(encryptionKeysJson), cloudStorageName, cloudStorageToken)
 
@@ -185,13 +183,13 @@ func compileRAT(tmpDir string, controlChannelName, controlChannelToken, branchPa
 	)
 
 	cli.InfoPrefix("Compiling Billy for linux...")
-	if _, err := cmdLinux.CombinedOutput(); err != nil {
-		return err
+	if out, err := cmdLinux.CombinedOutput(); err != nil {
+		return fmt.Errorf("linux build failed: %v\nCompiler output:\n%s", err, string(out))
 	}
 
 	cli.InfoPrefix("Compiling Billy for windows...")
-	if _, err := cmdWindows.CombinedOutput(); err != nil {
-		return err
+	if out, err := cmdWindows.CombinedOutput(); err != nil {
+		return fmt.Errorf("windows build failed: %v\nCompiler output:\n%s", err, string(out))
 	}
 
 	return nil

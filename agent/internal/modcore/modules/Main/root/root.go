@@ -1,19 +1,15 @@
 package root
 
 import (
-	"Billy/agent/internal/modcore/registry"
-	"Billy/agent/internal/modcore/types"
+	"Billy/agent/internal/modcore/handler"
 )
 
-var RootModule = &types.Module{
-	Name:        "root",
-	Preview:     "Root_module.Preview",
-	Description: "Root_module.Description",
-	Command:     "/start",
-}
-
-func InitModule() {
-	RootModule.Handle()
-
-	registry.RegisterModule(RootModule)
+func GetModule() *handler.Module {
+	m := &handler.Module{
+		Name:        "root",
+		Preview:     "Root_module.Preview",
+		Description: "Root_module.Description",
+		Command:     "/start",
+	}
+	return m
 }

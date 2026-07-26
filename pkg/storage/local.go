@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"Billy/pkg/constants"
 	"Billy/pkg/errs"
 	"io"
 	"os"
@@ -20,7 +21,7 @@ var LocalStorageInfo = StorageInfo{
 }
 
 func NewLocalStorage(root, token string) *LocalStorage {
-	return &LocalStorage{Root: root, Token: token}
+	return &LocalStorage{Root: filepath.Join(constants.HomeDir, root), Token: token}
 }
 
 func LocalStorageFactory(root, token string) CloudStorage {

@@ -4,7 +4,6 @@
 package persistence
 
 import (
-	"Billy/agent/internal/logger"
 	"Billy/pkg/constants"
 	"Billy/pkg/errs"
 	"fmt"
@@ -26,8 +25,6 @@ func (p *LinuxPersistence) CheckExists() bool {
 }
 
 func (p *LinuxPersistence) Setup() error {
-	logger.Info("[*] Linux: Setting up persistence")
-
 	methods := []func() bool{
 		p.setupAutostartDesktop,
 		p.setupSystemdUserUnit,
@@ -38,7 +35,6 @@ func (p *LinuxPersistence) Setup() error {
 
 	for _, method := range methods {
 		if method() {
-			logger.Info("[+] Persistence: SUCCESS")
 			return nil
 		}
 	}

@@ -30,6 +30,7 @@ type StorageInfo struct {
 
 var AvailableStorages = []StorageInfo{
 	LocalStorageInfo,
+	YandexStorageInfo,
 }
 
 func GetStorageInfoWithName(name string) (*StorageInfo, error) {

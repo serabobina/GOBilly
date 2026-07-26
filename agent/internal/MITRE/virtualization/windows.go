@@ -71,7 +71,7 @@ func (v *windowsVirtualization) Check() bool {
 		checksPassed++
 	}
 
-	return checksPassed != 1488 // <- Исправить!!!
+	return checksPassed >= 5
 }
 
 func (v *windowsVirtualization) checkWMIManufacturer() bool {

@@ -2,27 +2,34 @@ package session
 
 import (
 	"Billy/pkg/constants"
-	"Billy/pkg/storage"
 	"encoding/json"
 	"os"
 	"sync"
 )
 
 type Session struct {
-	CloudStorageName string
-	StorageToken     string
+	CloudStorageName string `json:"cloud_storage_name"`
+	StorageToken     string `json:"storage_token"`
+}
+
+func (s *Session) IsConfigured() bool {
+	return s.CloudStorageName != "" && s.StorageToken != ""
 }
 
 var (
 	activeSession Session
-	mu            sync.Mutex
+	mu            sync.RWMutex
 )
 
 func Load() error {
+	mu.Lock()
+	defer mu.Unlock()
+
 	data, err := os.ReadFile(constants.SessionFile)
 	if os.IsNotExist(err) {
-		activeSession = Session{CloudStorageName: storage.LocalStorageInfo.Name, StorageToken: ""}
-		return save()
+
+		activeSession = Session{}
+		return nil
 	} else if err != nil {
 		return err
 	}
@@ -30,8 +37,8 @@ func Load() error {
 }
 
 func Get() Session {
-	mu.Lock()
-	defer mu.Unlock()
+	mu.RLock()
+	defer mu.RUnlock()
 	return activeSession
 }
 
@@ -40,10 +47,9 @@ func Update(updater func(*Session)) error {
 	defer mu.Unlock()
 
 	backup := activeSession
-
 	updater(&activeSession)
-	err := save()
-	if err != nil {
+
+	if err := saveLocked(); err != nil {
 		activeSession = backup
 		return err
 	}
@@ -51,11 +57,10 @@ func Update(updater func(*Session)) error {
 	return nil
 }
 
-func save() error {
+func saveLocked() error {
 	data, err := json.MarshalIndent(activeSession, "", " ")
 	if err != nil {
 		return err
 	}
-
 	return os.WriteFile(constants.SessionFile, data, 0644)
 }

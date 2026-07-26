@@ -20,7 +20,6 @@ func newVirtualization() Virtualization {
 func (v *linuxVirtualization) Check() bool {
 	checksPassed := 0
 
-	// Checking 1: Host name check
 	hostname, err := os.Hostname()
 	if err == nil {
 		suspiciousNames := []string{
@@ -41,14 +40,12 @@ func (v *linuxVirtualization) Check() bool {
 		}
 	}
 
-	// Checking 2: systemd-detect-virt
 	cmd := exec.Command("systemd-detect-virt")
 	output, err := cmd.Output()
 	if err == nil && strings.TrimSpace(string(output)) == "none" {
 		checksPassed++
 	}
 
-	// Checking 3: /proc/cpuinfo for gipervisor
 	cpuInfo, err := os.ReadFile("/proc/cpuinfo")
 	if err == nil {
 		lowerCPU := strings.ToLower(string(cpuInfo))
@@ -61,7 +58,6 @@ func (v *linuxVirtualization) Check() bool {
 		}
 	}
 
-	// Checking 4: Uptime системы
 	uptimeData, err := os.ReadFile("/proc/uptime")
 	if err == nil {
 		fields := strings.Fields(string(uptimeData))
@@ -74,13 +70,11 @@ func (v *linuxVirtualization) Check() bool {
 		}
 	}
 
-	// Checking 5: Count of CPU (sandboxes have 1-2 cores)
 	cpuCount := runtime.NumCPU()
 	if cpuCount >= 2 {
 		checksPassed++
 	}
 
-	// Checking 6: RAM (< 2GB — suspiciously)
 	memInfo, err := os.ReadFile("/proc/meminfo")
 	if err == nil {
 		memStr := string(memInfo)
@@ -92,7 +86,7 @@ func (v *linuxVirtualization) Check() bool {
 					if len(fields) >= 2 {
 						var memKB int64
 						fmt.Sscanf(fields[1], "%d", &memKB)
-						if memKB > 2000000 { // > 2GB
+						if memKB > 2000000 {
 							checksPassed++
 						}
 					}
@@ -102,7 +96,6 @@ func (v *linuxVirtualization) Check() bool {
 		}
 	}
 
-	// Checking 7: Debugger
 	debugEnv := []string{"LD_PRELOAD", "LD_DEBUG", "LD_AUDIT", "LD_LIBRARY_PATH"}
 	envClean := true
 	for _, env := range debugEnv {

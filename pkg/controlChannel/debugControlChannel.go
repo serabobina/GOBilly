@@ -1,3 +1,5 @@
+//go:build ignore
+
 package controlChannel
 
 import (
@@ -133,7 +135,7 @@ func (d *DebugControlChannel) Run() error {
 			d.mu.Unlock()
 
 			if exists {
-				md := MessageData{
+				md := CommandData{
 					ChatID:    DebugChatID,
 					MessageID: DebugChatID,
 					FromUser:  DebugChatID,

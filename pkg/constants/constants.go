@@ -23,13 +23,12 @@ func getAppDataDir() string {
 var (
 	HomeDir              = getHomeDir()
 	AppdataDir           = getAppDataDir()
-	StorageRoot          = filepath.Join(getHomeDir(), ".billy_storage/")
+	StorageRoot          = "billy_storage/"
 	BranchesDir          = "branches/"
 	MainConfigFile       = "config.json"
 	BranchConfigFile     = "config.json"
 	BinDir               = "bin/"
 	LogsDir              = "logs/"
-	LogFile              = "log.txt"
 	SessionFile          = ".session"
 	AgentDir             = "agent/"
 	EnctyptionKeysFile   = "encryption_keys.json"

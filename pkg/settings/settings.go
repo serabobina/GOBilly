@@ -9,20 +9,22 @@ import (
 	"sync"
 )
 
-var (
-	activeSettings Settings
-	mu             sync.RWMutex
-)
-
 type Settings struct {
+	activeSettings *SettingsRoot
+	storage        storage.CloudStorage
+	mu             sync.RWMutex
+	encryptionKeys encryption.EncryptionKeys
+}
+
+type SettingsRoot struct {
 	General GeneralSettings         `json:"general"`
 	Users   map[string]UserSettings `json:"users"`
 }
 
 type GeneralSettings struct {
 	Language   string `json:"language"`
-	Keylogger  int
-	MainUserID string
+	Keylogger  int    `json:"keylogger"`
+	MainUserID string `json:"main_user_id"`
 }
 
 type UserSettings struct {
@@ -34,23 +36,49 @@ type Permissions struct {
 	Forbidden []string `json:"forbidden"`
 }
 
-func Get() *Settings {
-	return &activeSettings
+func NewSettings(s storage.CloudStorage, e encryption.EncryptionKeys) *Settings {
+	return &Settings{
+		activeSettings: &SettingsRoot{
+			Users: make(map[string]UserSettings),
+		},
+		storage:        s,
+		encryptionKeys: e,
+	}
 }
 
-func Load(s storage.CloudStorage, configPath string, encryptionKeys encryption.EncryptionKeys) error {
-	mu.Lock()
-	defer mu.Unlock()
+func (s *Settings) Get() SettingsRoot {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	var copyRoot SettingsRoot
+
+	data, _ := json.Marshal(s.activeSettings)
+	json.Unmarshal(data, &copyRoot)
+
+	return copyRoot
+}
+
+func (s *Settings) Update(updater func(settings *SettingsRoot)) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	updater(s.activeSettings)
+
+	return s.saveLocked()
+}
+
+func (s *Settings) Load() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
 	tmpFile, err := os.CreateTemp("", "config-*.json")
 	if err != nil {
 		return err
 	}
-
 	defer os.Remove(tmpFile.Name())
 	tmpFile.Close()
 
-	if err := s.Download(configPath, tmpFile.Name()); err != nil {
+	if err := s.storage.Download(constants.BranchConfigFile, tmpFile.Name()); err != nil {
 		return err
 	}
 
@@ -59,44 +87,45 @@ func Load(s storage.CloudStorage, configPath string, encryptionKeys encryption.E
 		return err
 	}
 
-	settingsKey := encryptionKeys.SettingsKey
-	salt := encryptionKeys.Salt
-
-	decrypted, err := encryption.Decrypt(string(data), settingsKey, salt)
+	decrypted, err := encryption.Decrypt(string(data), s.encryptionKeys.SettingsKey, s.encryptionKeys.Salt)
 	if err != nil {
 		return err
 	}
 
-	var raw Settings
-
+	var raw *SettingsRoot
 	if err := json.Unmarshal([]byte(decrypted), &raw); err != nil {
 		return err
 	}
 
-	activeSettings = raw
+	if raw.Users == nil {
+		raw.Users = make(map[string]UserSettings)
+	}
 
+	s.activeSettings = raw
 	return nil
 }
 
-func Save(s storage.CloudStorage, configPath string, encryptionKeys encryption.EncryptionKeys) error {
-	mu.Lock()
-	defer mu.Unlock()
+func (s *Settings) Save() error {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.saveLocked()
+}
 
-	decrypted, err := json.Marshal(activeSettings)
+func (s *Settings) saveLocked() error {
+	decrypted, err := json.Marshal(s.activeSettings)
 	if err != nil {
 		return err
 	}
 
-	settingsKey := encryptionKeys.SettingsKey
-	salt := encryptionKeys.Salt
-
-	encrypted, err := encryption.Encrypt(string(decrypted), settingsKey, salt)
+	encrypted, err := encryption.Encrypt(string(decrypted), s.encryptionKeys.SettingsKey, s.encryptionKeys.Salt)
+	if err != nil {
+		return err
+	}
 
 	tmpFile, err := os.CreateTemp("", "config-*.json")
 	if err != nil {
 		return err
 	}
-
 	defer os.Remove(tmpFile.Name())
 	tmpFile.Close()
 
@@ -104,7 +133,7 @@ func Save(s storage.CloudStorage, configPath string, encryptionKeys encryption.E
 		return err
 	}
 
-	if err := s.Upload(tmpFile.Name(), configPath+constants.BranchConfigFile); err != nil {
+	if err := s.storage.Upload(tmpFile.Name(), constants.BranchConfigFile); err != nil {
 		return err
 	}
 

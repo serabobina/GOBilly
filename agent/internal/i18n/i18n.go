@@ -1,7 +1,6 @@
 package i18n
 
 import (
-	"Billy/agent/internal/logger"
 	"embed"
 	"fmt"
 	"sync"
@@ -9,43 +8,58 @@ import (
 	"github.com/BurntSushi/toml"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"golang.org/x/text/language"
+	"golang.org/x/text/language/display"
 )
 
 //go:embed locales/*.toml
 var localeFS embed.FS
 
 var (
-	bundle      *i18n.Bundle
-	localizers  map[string]*i18n.Localizer
-	currentLang string = LangEN
-	mu          sync.RWMutex
+	bundle     *i18n.Bundle
+	localizers map[string]*i18n.Localizer
+	mu         sync.RWMutex
+	currentTag string
 )
 
-const (
-	LangEN = "en"
-	LangRU = "ru"
-)
+var supportedTags = []language.Tag{
+	language.English, // "en"
+	language.Russian, // "ru"
+}
 
-var Available = []string{LangEN, LangRU}
+var DefaultTag = language.English.String()
 
 func Init(defaultLang string) error {
-	bundle = i18n.NewBundle(language.English)
-
+	bundle = i18n.NewBundle(language.Make(defaultLang))
 	bundle.RegisterUnmarshalFunc("toml", toml.Unmarshal)
 
 	localizers = make(map[string]*i18n.Localizer)
 
-	for _, lang := range Available {
-		path := fmt.Sprintf("locales/active.%s.toml", lang)
-		logger.Info(path)
+	for _, tag := range supportedTags {
+		langStr := tag.String()
+
+		path := fmt.Sprintf("locales/active.%s.toml", langStr)
 		if _, err := bundle.LoadMessageFileFS(localeFS, path); err != nil {
-			return fmt.Errorf("failed to load %s locale: %w", lang, err)
+			return fmt.Errorf("failed to load %s locale file: %w", langStr, err)
 		}
-		localizers[lang] = i18n.NewLocalizer(bundle, lang)
+
+		localizers[langStr] = i18n.NewLocalizer(bundle, langStr)
 	}
 
-	currentLang = defaultLang
+	currentTag = defaultLang
 	return nil
+}
+
+func GetAvailable() map[string]string {
+	mu.RLock()
+	defer mu.RUnlock()
+
+	languages := make(map[string]string, len(supportedTags))
+
+	for _, tag := range supportedTags {
+		languages[tag.String()] = display.Self.Name(tag)
+	}
+
+	return languages
 }
 
 func T(key string) string {
@@ -54,7 +68,7 @@ func T(key string) string {
 
 func Tf(key string, data interface{}) string {
 	mu.RLock()
-	lang := currentLang
+	lang := currentTag
 	mu.RUnlock()
 
 	return TForLang(lang, key, data)
@@ -67,7 +81,7 @@ func TForLang(lang string, key string, data interface{}) string {
 
 	if !exists {
 		mu.RLock()
-		localizer = localizers[currentLang]
+		localizer = localizers[currentTag]
 		mu.RUnlock()
 	}
 
@@ -86,12 +100,27 @@ func TForLang(lang string, key string, data interface{}) string {
 	return msg
 }
 
-func SetLanguage(lang string) {
+func SetLanguage(tag string) {
 	mu.Lock()
 	defer mu.Unlock()
-	currentLang = lang
+
+	for _, t := range supportedTags {
+		if t.String() == tag {
+			currentTag = tag
+			return
+		}
+	}
 }
 
-func GetCurrent() string {
-	return currentLang
+func GetCurrent() (string, string) {
+	mu.RLock()
+	defer mu.RUnlock()
+
+	var lang string
+	for t, l := range GetAvailable() {
+		if t == currentTag {
+			lang = l
+		}
+	}
+	return currentTag, lang
 }

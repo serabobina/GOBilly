@@ -2,8 +2,12 @@
 "Common.No" = "Нет"
 "Common.Processing" = "Обработка..."
 "Common.Success" = "Успешно"
-"Common.AccessDenied" = "Доступ запрещён"
 "Common.Back" = "Назад"
+
+"Handler.UnknownCallback" = "❌ Неизвестный callback: %s"
+"Handler.UnknownCommand" = "❌ Неизвестная команда: %s"
+"Handler.ActionIsNotAvailable" = "❌ Извините, это действие недоступно для вас"
+"Handler.Error" = "❌ Ошибка: %v"
 
 "Errors.InvalidArgs" = "Неверные аргументы: %v"
 
@@ -18,10 +22,29 @@
 "Settings_module.Preview" = "⚙️ Настройки"
 "Settings_module.Description" = "Настройки RAT."
 
-"Settings_module.Language_function.Preview" = "Язык"
+"Settings_module.Language_function.Preview" = "Изменить язык"
 "Settings_module.Language_function.Description" = """Текущий язык: %s
-Чтобы изменить язык, используйте <code>/language en</code>.
-
-Доступные языки:
-%s"""
+Чтобы изменить язык, используйте кнопки ниже."""
 "Settings_module.Language_function.LanguageSuccessfullyChanged" = "Язык успешно изменён"
+
+"Security_module.Preview" = "🔒 Безопасность"
+"Security_module.Description" = "Настройки безопасности RAT"
+
+"Logs_module.Preview" = "⌛ Логи"
+"Logs_module.Description" = "Проверка логов RAT. Логи хранят системную информацию о работе RAT и автоматически обновляются каждые 2 минуты."
+
+"Logs_module.GetLogs_function.Preview" = "Получить"
+"Logs_module.GetLogs_function.InvalidLog" = "Неверный лог"
+"Logs_module.GetLogs_function.Description" = "Чтобы получить лог, используйте кнопки ниже"
+"Logs_module.GetLogs_function.LogEntry" = """Запись лога %s:\n
+<code>%s</code>"""
+"Logs_module.GetLogs_function.NoLogsYet" = "Логов пока нет"
+
+"Users_module.Preview" = "👥 Пользователи"
+"Users_module.Description" = "Добавляйте новых пользователей в этого бота, изменяйте их права и настраивайте ограничения."
+
+"Users_module.Add_function.Preview" = "Добавить пользователя"
+"Users_module.Add_function.Documentation" = "Чтобы добавить нового пользователя, используйте <code>/add_user 0000000</code>.\nПо умолчанию пользователь добавляется без прав."
+
+"Users_module.Manage_function.Preview" = "Управление пользователями"
+"Users_module.Manage_function.Description" = "Чтобы управлять существующим пользователем, используйте кнопки ниже."

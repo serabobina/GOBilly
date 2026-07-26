@@ -1,21 +1,15 @@
 package controlChannel
 
 import (
+	"context"
 	"errors"
 )
 
+type CallbackDataChan chan CallbackData
+type CommandDataChan chan CommandData
+
 type ReplyMarkup struct {
 	Buttons []Button
-}
-
-type Command struct {
-	Command string
-	Handler CommandHandler
-}
-
-type Callback struct {
-	Name    string
-	Handler CallbackHandler
 }
 
 type Button struct {
@@ -29,9 +23,6 @@ type Message struct {
 	ReplyMarkup *ReplyMarkup
 }
 
-type CommandHandler func(cc ControlChannel, args []string, md MessageData) error
-type CallbackHandler func(cc ControlChannel, cd CallbackData) error
-
 type CallbackData struct {
 	Name      string
 	ChatID    string
@@ -39,7 +30,9 @@ type CallbackData struct {
 	FromUser  string
 }
 
-type MessageData struct {
+type CommandData struct {
+	Name      string
+	Args      string
 	ChatID    string
 	MessageID string
 	FromUser  string
@@ -48,15 +41,9 @@ type MessageData struct {
 type ControlChannel interface {
 	SendMessage(msg Message) error
 
-	RegisterCommand(Command) error
-
-	RegisterCallback(Callback) error
-
-	Run() error
+	Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan) error
 
 	Stop() error
-
-	IsRunning() bool
 }
 
 type ControlChannelFactory func(token string) ControlChannel
@@ -68,7 +55,6 @@ type ControlChannelInfo struct {
 }
 
 var AvailableControlChannels = []ControlChannelInfo{
-	DebugControlChannelInfo,
 	TelegramControlChannelInfo,
 }
 

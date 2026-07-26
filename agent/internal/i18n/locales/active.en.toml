@@ -2,8 +2,12 @@
 "Common.No" = "No"
 "Common.Processing" = "Processing..."
 "Common.Success" = "Success"
-"Common.AccessDenied" = "Access denied"
 "Common.Back" = "back"
+
+"Handler.UnknownCallback" = "❌ Unknown callback: %s"
+"Handler.UnknownCommand" = "❌ Unknown command: %s"
+"Handler.ActionIsNotAvailable" = "❌ Sorry, this action is not available for you"
+"Handler.Error" = "❌ Error: %v"
 
 "Errors.InvalidArgs" = "Invalid arguments: %v"
 
@@ -19,14 +23,30 @@
 "Settings_module.Preview" = "⚙️ Settings"
 "Settings_module.Description" = "Settings of the RAT."
 
-"Settings_module.Language_function.Preview" = "Language"
+"Settings_module.Language_function.Preview" = "Change language"
 "Settings_module.Language_function.Description" = """Current language: %s
-To change language, use <code>/language en</code>.
-
-Available languages:
-%s"""
+To change language, use buttons below."""
 "Settings_module.Language_function.LanguageSuccessfullyChanged" = "Language successfully changed"
 
 
 "Security_module.Preview" = "🔒 Security"
 "Security_module.Description" = "Security settings of RAT"
+
+"Logs_module.Preview" = "⌛ Logs"
+"Logs_module.Description" = "Checking logs of RAT. The logs store system information regarding the RAT's operation and are automatically updated every 2 minutes."
+
+"Logs_module.GetLogs_function.Preview" = "Get"
+"Logs_module.GetLogs_function.InvalidLog" = "Invalid log"
+"Logs_module.GetLogs_function.Description" = "To get log, use buttons below"
+"Logs_module.GetLogs_function.LogEntry" = """Entry of %s:\n
+<code>%s</code>"""
+"Logs_module.GetLogs_function.NoLogsYet" = "No logs yet"
+
+"Users_module.Preview" = "👥 Users"
+"Users_module.Description" = "Add new users with this bot, modify their permissions, and configure restrictions."
+
+"Users_module.Add_function.Preview" = "Add user"
+"Users_module.Add_function.Documentation" = "To add new user, use <code>/add_user 0000000</code>.\nBy default, the user is added without permissions."
+
+"Users_module.Manage_function.Preview" = "Manage users"
+"Users_module.Manage_function.Description" = "To manage an existing user, use the buttons below."

@@ -1,77 +1,115 @@
 package handler
 
 import (
+	"Billy/agent/internal/dependies"
 	"Billy/agent/internal/i18n"
-	"Billy/agent/internal/logger"
-	"Billy/agent/internal/modcore/types"
+	"Billy/agent/internal/modcore/handler/auth"
 	"Billy/pkg/controlChannel"
+	"context"
 	"fmt"
+	"sync"
 )
 
-func ModuleHandler(cc controlChannel.ControlChannel, i types.InvokeData, m *types.Module) error {
-	module_buttons := []controlChannel.Button{}
+type Handler struct {
+	Registry *Registry
+	mu       sync.RWMutex
+}
 
-	logger.Info(m.Name)
-	logger.Info(fmt.Sprint(m.Modules))
-	logger.Info(fmt.Sprint(m.DocFunctions))
-	logger.Info(fmt.Sprint(m.CallbackFunctions))
-	logger.Info(fmt.Sprint(m.BackName))
+func NewHandler() *Handler {
+	return &Handler{
+		Registry: NewRegistry(),
+	}
+}
 
-	for _, md := range m.Modules {
-		button := controlChannel.Button{
-			Name:    md.Name,
-			Preview: i18n.T(md.Preview),
-		}
-		module_buttons = append(module_buttons, button)
+func (h *Handler) Run(deps *dependies.Dependies, ctx context.Context, callbackDataChan controlChannel.CallbackDataChan, commandDataChan controlChannel.CommandDataChan) error {
+	const numWorkers = 5
+	var wg sync.WaitGroup
+
+	for i := 0; i < numWorkers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+
+			for {
+				select {
+				case <-ctx.Done():
+					return
+
+				case cd, ok := <-callbackDataChan:
+					if !ok {
+						return
+					}
+					h.handleCallbackData(deps, cd)
+				case cd, ok := <-commandDataChan:
+					if !ok {
+						return
+					}
+					h.handleCommandData(deps, cd)
+				}
+			}
+		}()
 	}
 
-	for _, df := range m.DocFunctions {
-		button := controlChannel.Button{
-			Name:    df.Name,
-			Preview: i18n.T(df.Preview),
-		}
-		module_buttons = append(module_buttons, button)
-	}
-
-	for _, cf := range m.CallbackFunctions {
-		button := controlChannel.Button{
-			Name:    cf.Name,
-			Preview: i18n.T(cf.Preview),
-		}
-		module_buttons = append(module_buttons, button)
-	}
-
-	if m.Parent != nil {
-		back_button := controlChannel.Button{
-			Name:    m.Parent.BackName,
-			Preview: i18n.T("Common.Back"),
-		}
-		module_buttons = append(module_buttons, back_button)
-	}
-
-	module_markup := controlChannel.ReplyMarkup{
-		Buttons: module_buttons,
-	}
-
-	text := fmt.Sprintf("%s\n\n%s", i18n.T(m.Preview), i18n.T(m.Description))
-	module_message := controlChannel.Message{
-		ChatID:      i.ChatID,
-		Text:        text,
-		ReplyMarkup: &module_markup,
-	}
-	if err := cc.SendMessage(module_message); err != nil {
-		return err
-	}
+	wg.Wait()
 	return nil
 }
 
-func DocFunctionHandler(cc controlChannel.ControlChannel, i types.InvokeData, df *types.DocFunction) error {
-	module_message := controlChannel.Message{
-		ChatID: i.ChatID,
-		Text:   df.Documentation,
+func (h *Handler) handleCallbackData(deps *dependies.Dependies, cd controlChannel.CallbackData) {
+	h.mu.RLock()
+	cb, exists := h.Registry.callbacks[cd.Name]
+	h.mu.RUnlock()
+
+	if !exists {
+		deps.ControlChannel.SendMessage(controlChannel.Message{
+			ChatID: cd.ChatID,
+			Text:   fmt.Sprintf(i18n.T("Handler.UnknownCallback"), cd.Name),
+		})
+		return
 	}
-	if err := cc.SendMessage(module_message); err != nil {
-		return err
+
+	if err := auth.CheckAccess(deps.Settings, cd.FromUser, cd.Name); err != nil {
+		deps.ControlChannel.SendMessage(controlChannel.Message{
+			ChatID: cd.ChatID,
+			Text:   i18n.T("Handler.ActionIsNotAvailable"),
+		})
+		return
 	}
-	return nil
+
+	if err := cb.Handler(h, deps, cd); err != nil {
+		deps.ControlChannel.SendMessage(controlChannel.Message{
+			ChatID: cd.ChatID,
+			Text:   fmt.Sprintf(i18n.T("Handler.Error"), err.Error()),
+		})
+	}
+
+}
+
+func (h *Handler) handleCommandData(deps *dependies.Dependies, cd controlChannel.CommandData) {
+	h.mu.RLock()
+	cmd, exists := h.Registry.commands["/"+cd.Name]
+	h.mu.RUnlock()
+
+	if !exists {
+		deps.ControlChannel.SendMessage(controlChannel.Message{
+			ChatID: cd.ChatID,
+			Text:   fmt.Sprintf(i18n.T("Handler.UnknownCommand"), cd.Name),
+		})
+		return
+	}
+
+	if err := auth.CheckAccess(deps.Settings, cd.FromUser, cd.Name); err != nil {
+		deps.ControlChannel.SendMessage(controlChannel.Message{
+			ChatID: cd.ChatID,
+			Text:   i18n.T("Handler.ActionIsNotAvailable"),
+		})
+		return
+	}
+
+	if err := cmd.Handler(h, deps, cd); err != nil {
+		deps.ControlChannel.SendMessage(controlChannel.Message{
+			ChatID: cd.ChatID,
+			Text:   fmt.Sprintf(i18n.T("Handler.Error"), err.Error()),
+		})
+	}
+
 }

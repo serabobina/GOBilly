@@ -4,7 +4,6 @@ import (
 	"Billy/internal/app"
 	"Billy/internal/cli"
 	"Billy/internal/session"
-	"os"
 )
 
 func main() {
@@ -20,7 +19,7 @@ func runApp() {
 
 	if err != nil {
 		cli.ErrorPrefix("Failed to initialize app: " + err.Error())
-		os.Exit(1)
+		return
 	}
 
 	builderApp.Run()

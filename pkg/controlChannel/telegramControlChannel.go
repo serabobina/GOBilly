@@ -1,7 +1,7 @@
-// agent/internal/controlChannel/telegramControlChannel.go
 package controlChannel
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 	"sync"
@@ -10,14 +10,12 @@ import (
 )
 
 type TelegramControlChannel struct {
-	token     string
-	bot       *tgbotapi.BotAPI
-	running   bool
-	mu        sync.Mutex
-	commands  map[string]Command
-	callbacks map[string]Callback
-	updates   tgbotapi.UpdatesChannel
-	stopChan  chan struct{}
+	token   string
+	bot     *tgbotapi.BotAPI
+	mu      sync.Mutex
+	ctx     context.Context
+	cancel  context.CancelFunc
+	running bool
 }
 
 func NewTelegramControlChannel(token string) (*TelegramControlChannel, error) {
@@ -27,11 +25,8 @@ func NewTelegramControlChannel(token string) (*TelegramControlChannel, error) {
 	}
 
 	return &TelegramControlChannel{
-		token:     token,
-		bot:       bot,
-		commands:  make(map[string]Command),
-		callbacks: make(map[string]Callback),
-		stopChan:  make(chan struct{}),
+		token: token,
+		bot:   bot,
 	}, nil
 }
 
@@ -39,197 +34,148 @@ func (t *TelegramControlChannel) SendMessage(msg Message) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	if !t.running {
-		return fmt.Errorf("channel not running")
-	}
-
 	chatID, err := strconv.ParseInt(msg.ChatID, 10, 64)
 	if err != nil {
 		return fmt.Errorf("invalid chat ID: %s", msg.ChatID)
 	}
 
-	tgMsg := tgbotapi.NewMessage(chatID, msg.Text)
+	const maxLen = 4096
+	text := msg.Text
+	var parts []string
 
-	if msg.ReplyMarkup != nil && len(msg.ReplyMarkup.Buttons) > 0 {
-		var rows [][]tgbotapi.InlineKeyboardButton
+	for len(text) > maxLen {
+		parts = append(parts, text[:maxLen])
+		text = text[maxLen:]
+	}
+	if len(text) > 0 || len(parts) == 0 {
+		parts = append(parts, text)
+	}
 
-		for _, btn := range msg.ReplyMarkup.Buttons {
-			row := []tgbotapi.InlineKeyboardButton{
-				tgbotapi.NewInlineKeyboardButtonData(btn.Preview, btn.Name),
+	for i, part := range parts {
+		tgMsg := tgbotapi.NewMessage(chatID, part)
+		tgMsg.ParseMode = "HTML"
+
+		if i == len(parts)-1 {
+			if msg.ReplyMarkup != nil && len(msg.ReplyMarkup.Buttons) > 0 {
+				var rows [][]tgbotapi.InlineKeyboardButton
+				for _, btn := range msg.ReplyMarkup.Buttons {
+					row := []tgbotapi.InlineKeyboardButton{
+						tgbotapi.NewInlineKeyboardButtonData(btn.Preview, btn.Name),
+					}
+					rows = append(rows, row)
+				}
+				tgMsg.ReplyMarkup = tgbotapi.NewInlineKeyboardMarkup(rows...)
 			}
-			rows = append(rows, row)
 		}
 
-		tgMsg.ReplyMarkup = tgbotapi.NewInlineKeyboardMarkup(rows...)
+		_, err = t.bot.Send(tgMsg)
+		if err != nil {
+			return err
+		}
 	}
 
-	_, err = t.bot.Send(tgMsg)
-	return err
-}
-
-func (t *TelegramControlChannel) RegisterCommand(cmd Command) error {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	if _, exists := t.commands[cmd.Command]; exists {
-		return fmt.Errorf("command %s already registered", cmd.Command)
-	}
-
-	t.commands[cmd.Command] = cmd
-	fmt.Printf("[DEBUG] Telegram: Registered command: %s\n", cmd.Command)
 	return nil
 }
 
-func (t *TelegramControlChannel) RegisterCallback(cb Callback) error {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	if _, exists := t.callbacks[cb.Name]; exists {
-		return fmt.Errorf("callback %s already registered", cb.Name)
-	}
-
-	t.callbacks[cb.Name] = cb
-	fmt.Printf("[DEBUG] Telegram: Registered callback: %s\n", cb.Name)
-	return nil
-}
-
-func (t *TelegramControlChannel) Run() error {
+func (t *TelegramControlChannel) Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan) error {
 	t.mu.Lock()
 	if t.running {
 		t.mu.Unlock()
-		return fmt.Errorf("channel already running")
+		return fmt.Errorf("telegram control channel is already running")
 	}
+	t.ctx, t.cancel = context.WithCancel(ctx)
 	t.running = true
 	t.mu.Unlock()
 
-	fmt.Printf("[DEBUG] Telegram bot started: @%s\n", t.bot.Self.UserName)
+	defer func() {
+		t.mu.Lock()
+		t.running = false
+		t.mu.Unlock()
+
+		t.bot.StopReceivingUpdates()
+		close(callbackDataChan)
+		close(commandDataChan)
+	}()
 
 	u := tgbotapi.NewUpdate(0)
 	u.Timeout = 60
-	t.updates = t.bot.GetUpdatesChan(u)
+	updates := t.bot.GetUpdatesChan(u)
 
 	for {
 		select {
-		case <-t.stopChan:
+		case <-t.ctx.Done():
 			return nil
-		case update := <-t.updates:
+
+		case update, ok := <-updates:
+			if !ok {
+				return fmt.Errorf("telegram updates channel closed unexpectedly")
+			}
+
 			if update.CallbackQuery != nil {
-				t.handleCallback(update.CallbackQuery)
+				t.handleCallback(update.CallbackQuery, callbackDataChan)
 			}
 			if update.Message != nil {
-				t.handleMessage(update.Message)
+				t.handleMessage(update.Message, commandDataChan)
 			}
 		}
 	}
 }
 
-func (t *TelegramControlChannel) handleMessage(message *tgbotapi.Message) {
+func (t *TelegramControlChannel) handleMessage(message *tgbotapi.Message, commandDataChan CommandDataChan) {
 	if message == nil || !message.IsCommand() {
 		return
 	}
 
-	cmdName := message.Command()
-	args := message.CommandArguments()
-
-	chatID := fmt.Sprintf("%d", message.Chat.ID)
-
-	t.mu.Lock()
-	cmd, exists := t.commands["/"+cmdName]
-	t.mu.Unlock()
-
-	if !exists {
-		t.SendMessage(Message{
-			ChatID: chatID,
-			Text:   fmt.Sprintf("❌ Unknown command: /%s", cmdName),
-		})
-		return
+	cd := CommandData{
+		Name:      message.Command(),
+		Args:      message.CommandArguments(),
+		ChatID:    fmt.Sprintf("%d", message.Chat.ID),
+		MessageID: fmt.Sprintf("%d", message.MessageID),
+		FromUser:  fmt.Sprintf("%d", message.From.ID),
 	}
 
-	go func() {
-		argSlice := []string{}
-		if args != "" {
-			argSlice = append(argSlice, args)
-		}
-
-		md := MessageData{
-			ChatID:    fmt.Sprintf("%d", message.Chat.ID),
-			MessageID: fmt.Sprintf("%d", message.MessageID),
-			FromUser:  fmt.Sprintf("%d", message.From.ID),
-		}
-
-		if err := cmd.Handler(t, argSlice, md); err != nil {
-			fmt.Printf("[ERROR] Telegram command error: %v\n", err)
-			t.SendMessage(Message{
-				ChatID: chatID,
-				Text:   fmt.Sprintf("❌ Error: %v", err),
-			})
-		}
-	}()
+	select {
+	case <-t.ctx.Done():
+		return
+	case commandDataChan <- cd:
+	}
 }
 
-func (t *TelegramControlChannel) handleCallback(callback *tgbotapi.CallbackQuery) {
+func (t *TelegramControlChannel) handleCallback(callback *tgbotapi.CallbackQuery, callbackDataChan CallbackDataChan) {
 	if callback == nil {
 		return
 	}
 
-	cbName := callback.Data
-	chatID := fmt.Sprintf("%d", callback.Message.Chat.ID)
-
-	t.mu.Lock()
-	cb, exists := t.callbacks[cbName]
-	t.mu.Unlock()
-
-	t.bot.Send(tgbotapi.NewCallback(callback.ID, ""))
-
-	if !exists {
-		t.SendMessage(Message{
-			ChatID: chatID,
-			Text:   fmt.Sprintf("❌ Unknown callback: %s, all callbacks: %v", cbName, t.callbacks),
-		})
-		fmt.Println(t.callbacks)
-		return
+	cd := CallbackData{
+		Name:      callback.Data,
+		ChatID:    fmt.Sprintf("%d", callback.Message.Chat.ID),
+		MessageID: fmt.Sprintf("%d", callback.Message.MessageID),
+		FromUser:  fmt.Sprintf("%d", callback.From.ID),
 	}
 
-	go func() {
-		cd := CallbackData{
-			Name:      cbName,
-			ChatID:    chatID,
-			MessageID: fmt.Sprintf("%d", callback.Message.MessageID),
-			FromUser:  fmt.Sprintf("%d", callback.From.ID),
-		}
-		if err := cb.Handler(t, cd); err != nil {
-			fmt.Printf("[ERROR] Telegram callback error: %v\n", err)
-			t.SendMessage(Message{
-				ChatID: chatID,
-				Text:   fmt.Sprintf("❌ Error: %v", fmt.Sprintf("Debug. Name: %s, Handler: %v. Error %s", cb.Name, cb.Handler, err.Error())),
-			})
-		}
+	_, _ = t.bot.Request(tgbotapi.NewCallback(callback.ID, ""))
 
-	}()
+	select {
+	case <-t.ctx.Done():
+		return
+	case callbackDataChan <- cd:
+	}
 }
 
 func (t *TelegramControlChannel) Stop() error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	if !t.running {
-		return nil
+	if t.cancel != nil {
+		t.cancel()
 	}
 
-	t.running = false
-	close(t.stopChan)
 	fmt.Println("[DEBUG] Telegram bot stopped")
 	return nil
 }
 
-func (t *TelegramControlChannel) IsRunning() bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.running
-}
-
 var TelegramControlChannelInfo = ControlChannelInfo{
-	Name:        "TelegramControlChannel",
+	Name:        "Telegram Bot API",
 	Description: "Telegram Bot API control channel",
 	Factory:     TelegramControlChannelFactory,
 }

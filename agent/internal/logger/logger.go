@@ -6,10 +6,6 @@ import (
 	"os"
 )
 
-var (
-	Default *slog.Logger
-)
-
 type Config struct {
 	Level     slog.Level
 	AddSource bool
@@ -34,8 +30,7 @@ func Init(cfg Config) {
 		handler = slog.NewTextHandler(cfg.Output, opts)
 	}
 
-	Default = slog.New(handler)
-	slog.SetDefault(Default)
+	slog.SetDefault(slog.New(handler))
 }
 
 func InitDefault() {
@@ -46,8 +41,3 @@ func InitDefault() {
 		Output:    os.Stdout,
 	})
 }
-
-func Debug(msg string, args ...interface{}) { slog.Debug(msg, args...) }
-func Info(msg string, args ...interface{})  { slog.Info(msg, args...) }
-func Warn(msg string, args ...interface{})  { slog.Warn(msg, args...) }
-func Error(msg string, args ...interface{}) { slog.Error(msg, args...) }

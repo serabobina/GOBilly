@@ -1,8 +1,9 @@
 package auth
 
 import (
-	"Billy/pkg/errs"
-	"Billy/pkg/settings"
+	"Billy/domain/errs"
+	"Billy/domain/settings"
+	"strings"
 )
 
 func CheckAccess(Settings *settings.Settings, userID, actionName string) error {
@@ -15,30 +16,38 @@ func CheckAccess(Settings *settings.Settings, userID, actionName string) error {
 		return errs.ErrModcoreUserIDNotFound
 	}
 
-	if !check_permission(&UserSettings, actionName) {
+	if !CheckPermission(UserSettings.Permissions, get_permission(actionName)) {
 		return errs.ErrModcoreActionIsFrobidden
 	}
 	return nil
 }
 
-func check_permission(UserSettings *settings.UserSettings, actionName string) bool {
-	allowed := UserSettings.Permissions.Allowed
-	forbidden := UserSettings.Permissions.Forbidden
+func get_permission(actionName string) string {
+	perm := actionName
+	if strings.Contains(actionName, ":") {
+		perm = strings.Split(actionName, ":")[0]
+	}
+	return perm
+}
 
-	for _, action := range forbidden {
-		if action == actionName {
+func CheckPermission(perms settings.Permissions, perrmission string) bool {
+	allowed := perms.Allowed
+	forbidden := perms.Forbidden
+
+	for _, p := range forbidden {
+		if p == perrmission {
 			return false
 		}
 	}
 
-	for _, action := range allowed {
-		if action == actionName {
+	for _, p := range allowed {
+		if p == perrmission {
 			return true
 		}
 	}
 
-	for _, action := range allowed {
-		if action == "ALL" {
+	for _, p := range allowed {
+		if p == "ALL" {
 			return true
 		}
 	}

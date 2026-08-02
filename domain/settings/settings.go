@@ -1,9 +1,9 @@
 package settings
 
 import (
-	"Billy/pkg/constants"
-	"Billy/pkg/encryption"
-	"Billy/pkg/storage"
+	"Billy/domain/constants"
+	"Billy/domain/encryption"
+	"Billy/domain/storage"
 	"encoding/json"
 	"os"
 	"sync"
@@ -58,7 +58,7 @@ func (s *Settings) Get() SettingsRoot {
 	return copyRoot
 }
 
-func (s *Settings) Update(updater func(settings *SettingsRoot)) error {
+func (s *Settings) Update(updater func(s *SettingsRoot)) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 

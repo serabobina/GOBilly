@@ -1,8 +1,8 @@
 package storage
 
 import (
-	"Billy/pkg/constants"
-	"Billy/pkg/errs"
+	"Billy/domain/constants"
+	"Billy/domain/errs"
 	"io"
 	"os"
 	"path/filepath"

@@ -4,8 +4,9 @@ import (
 	"Billy/agent/internal/dependies"
 	"Billy/agent/internal/i18n"
 	"Billy/agent/internal/modcore/handler"
-	"Billy/pkg/controlChannel"
-	"Billy/pkg/settings"
+	"Billy/agent/internal/modcore/modules/utils"
+	"Billy/domain/controlChannel"
+	"Billy/domain/settings"
 	"fmt"
 	"unicode"
 	"unicode/utf8"
@@ -34,7 +35,7 @@ func language_function_callback_handler(h *handler.Handler, deps *dependies.Depe
 	_, current := i18n.GetCurrent()
 
 	for t, l := range i18n.GetAvailable() {
-		name := fmt.Sprintf("change_lang_to_%s", t)
+		name := fmt.Sprintf("language:%s", t)
 
 		if l == current {
 			continue
@@ -48,12 +49,16 @@ func language_function_callback_handler(h *handler.Handler, deps *dependies.Depe
 
 		b := controlChannel.Button{
 			Name:    name,
-			Preview: сapitalize(l),
+			Preview: capitalize(l),
 		}
 		markup.Buttons = append(markup.Buttons, b)
 	}
 
-	msg_text := fmt.Sprintf(i18n.T("Settings_module.Language_function.Description"), сapitalize(current))
+	msg_text := i18n.Tf("Settings_module.Language_function.Description", map[string]string{
+		"CurrentLanguage": capitalize(current),
+	})
+
+	markup.Buttons = append(markup.Buttons, utils.GetmenuButton())
 
 	msg := controlChannel.Message{
 		ChatID:      cd.ChatID,
@@ -63,7 +68,7 @@ func language_function_callback_handler(h *handler.Handler, deps *dependies.Depe
 	return deps.ControlChannel.SendMessage(msg)
 }
 
-func сapitalize(s string) string {
+func capitalize(s string) string {
 	if s == "" {
 		return ""
 	}
@@ -77,6 +82,12 @@ func сapitalize(s string) string {
 }
 
 func language_changer(deps *dependies.Dependies, cd controlChannel.CallbackData, tag string) error {
+	prs := utils.NewProcesing(deps, cd.ChatID)
+	if err := prs.Send(); err != nil {
+		return err
+	}
+	defer prs.Close()
+
 	exists := false
 	for t := range i18n.GetAvailable() {
 		if t == tag {
@@ -95,8 +106,9 @@ func language_changer(deps *dependies.Dependies, cd controlChannel.CallbackData,
 	})
 
 	msg := controlChannel.Message{
-		ChatID: cd.ChatID,
-		Text:   i18n.T("Settings_module.Language_function.LanguageSuccessfullyChanged"),
+		ChatID:      cd.ChatID,
+		Text:        i18n.T("Settings_module.Language_function.LanguageSuccessfullyChanged"),
+		ReplyMarkup: utils.GetDefaultKeyboard(),
 	}
 
 	return deps.ControlChannel.SendMessage(msg)

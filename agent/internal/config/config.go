@@ -2,10 +2,10 @@ package config
 
 import (
 	"Billy/agent/internal/injected"
-	"Billy/pkg/controlChannel"
-	"Billy/pkg/encryption"
-	"Billy/pkg/errs"
-	"Billy/pkg/storage"
+	"Billy/domain/controlChannel"
+	"Billy/domain/encryption"
+	"Billy/domain/errs"
+	"Billy/domain/storage"
 	"encoding/json"
 )
 

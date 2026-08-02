@@ -3,7 +3,7 @@ package handler
 import (
 	"Billy/agent/internal/dependies"
 	"Billy/agent/internal/i18n"
-	"Billy/pkg/controlChannel"
+	"Billy/domain/controlChannel"
 	"fmt"
 )
 
@@ -52,19 +52,20 @@ func ModuleHandler(h *Handler, deps *dependies.Dependies, i InvokeData, m *Modul
 		Text:        text,
 		ReplyMarkup: &module_markup,
 	}
-	if err := deps.ControlChannel.SendMessage(module_message); err != nil {
-		return err
+
+	if i.IsCallback {
+		return deps.ControlChannel.EditMessage(i.MessageID, module_message)
+	} else {
+		return deps.ControlChannel.SendMessage(module_message)
 	}
-	return nil
 }
 
 func DocFunctionHandler(h *Handler, deps *dependies.Dependies, i InvokeData, df *DocFunction) error {
-	module_message := controlChannel.Message{
+	docFunction_message := controlChannel.Message{
 		ChatID: i.ChatID,
-		Text:   df.Documentation,
+		Text:   i18n.T(df.Documentation),
 	}
-	if err := deps.ControlChannel.SendMessage(module_message); err != nil {
-		return err
-	}
-	return nil
+
+	return deps.ControlChannel.EditMessage(i.MessageID, docFunction_message)
+
 }

@@ -2,20 +2,19 @@
 "Common.No" = "No"
 "Common.Processing" = "Processing..."
 "Common.Success" = "Success"
-"Common.Back" = "back"
+"Common.Back" = "Back"
 
-"Handler.UnknownCallback" = "❌ Unknown callback: %s"
-"Handler.UnknownCommand" = "❌ Unknown command: %s"
+"Handler.UnknownCallback" = "❌ Unknown callback: {{.Callback}}"
+"Handler.UnknownCommand" = "❌ Unknown command: {{.Command}}"
 "Handler.ActionIsNotAvailable" = "❌ Sorry, this action is not available for you"
-"Handler.Error" = "❌ Error: %v"
+"Handler.Error" = "❌ Error: {{.Error}}"
 
-"Errors.InvalidArgs" = "Invalid arguments: %v"
-
+"Errors.InvalidArgs" = "Invalid arguments: {{.Args}}"
 
 "Root_module.Preview" = " "
-"Root_module.Description" = "RAT is active!"  
+"Root_module.Description" = "RAT is active!"
 
-"Menu_module.Preview" = "🗒 Menu"
+"Menu_module.Preview" = "🏠 Menu"
 "Menu_module.Description" = "List all modules."
 
 "Menu_module.About_function.Preview" = "About"
@@ -24,13 +23,16 @@
 "Settings_module.Description" = "Settings of the RAT."
 
 "Settings_module.Language_function.Preview" = "Change language"
-"Settings_module.Language_function.Description" = """Current language: %s
+"Settings_module.Language_function.Description" = """Current language: {{.CurrentLanguage}}
 To change language, use buttons below."""
 "Settings_module.Language_function.LanguageSuccessfullyChanged" = "Language successfully changed"
 
-
 "Security_module.Preview" = "🔒 Security"
 "Security_module.Description" = "Security settings of RAT"
+
+"Security_module.SelfDelete_function.Preview" = "Self-delete"
+"Security_module.SelfDelete_function.Documentation" = "This function will delete RAT from the PC.\nIf you are sure, use <code>/selfdelete</code>"
+"Security_module.SelfDelete_function.ByeBye" = "In a few seconds RAT will be deleted from the PC. It was a pleasure dealing with you 🫡."
 
 "Logs_module.Preview" = "⌛ Logs"
 "Logs_module.Description" = "Checking logs of RAT. The logs store system information regarding the RAT's operation and are automatically updated every 2 minutes."
@@ -38,8 +40,9 @@ To change language, use buttons below."""
 "Logs_module.GetLogs_function.Preview" = "Get"
 "Logs_module.GetLogs_function.InvalidLog" = "Invalid log"
 "Logs_module.GetLogs_function.Description" = "To get log, use buttons below"
-"Logs_module.GetLogs_function.LogEntry" = """Entry of %s:\n
-<code>%s</code>"""
+"Logs_module.GetLogs_function.LogEntry" = """Entry of {{.LogName}}:
+
+<code>{{.LogEntry}}</code>"""
 "Logs_module.GetLogs_function.NoLogsYet" = "No logs yet"
 
 "Users_module.Preview" = "👥 Users"
@@ -47,6 +50,26 @@ To change language, use buttons below."""
 
 "Users_module.Add_function.Preview" = "Add user"
 "Users_module.Add_function.Documentation" = "To add new user, use <code>/add_user 0000000</code>.\nBy default, the user is added without permissions."
+"Users_module.Add_function.UserHasAlreadyBeenAdded" = "User with ID {{.UserID}} has already been added."
 
 "Users_module.Manage_function.Preview" = "Manage users"
-"Users_module.Manage_function.Description" = "To manage an existing user, use the buttons below."
+"Users_module.Manage_function.Description" = "To manage an existing user, use buttons below."
+"Users_module.Manage_function.NoUsers" = "No users have been added yet"
+"Users_module.Manage_function.UserNotFound" = "User with ID {{.UserID}} not found."
+"Users_module.Manage_function.YouCantManageMainUserPermissions" = "Sorry, you cannot edit the main user's permissions."
+"Users_module.Manage_function.Message" = "Select role for {{.UserID}}:"
+"Users_module.Manage_function.AdminRole" = "⚙️ Admin"
+"Users_module.Manage_function.SetAdminRoleMessage" = "Role \"⚙️ Admin\" has been set for user {{.UserID}}.\n\n{{.Permissions}}"
+"Users_module.Manage_function.DefaultRole" = "🚫 Empty"
+"Users_module.Manage_function.SetDefaultRoleMessage" = "Role \"🚫 Empty\" has been set for user {{.UserID}}.\n\n{{.Permissions}}"
+"Users_module.Manage_function.CustomRole" = "🎛 Custom configuration"
+"Users_module.Manage_function.CustomRole.UserAlreadyEditing" = "❌ Permissions for user {{.UserID}} are already being edited."
+"Users_module.Manage_function.CustomRole.ManageModule" = "Use buttons below to change\n\n{{.Name}}"
+"Users_module.Manage_function.CustomRole.Enabled" = "✔️ {{.Name}}"
+"Users_module.Manage_function.CustomRole.Disabled" = "✖️ {{.Name}}"
+"Users_module.Manage_function.CustomRole.Back" = "Back"
+"Users_module.Manage_function.CustomRole.Save" = "Save"
+"Users_module.Manage_function.CustomRole.Cancel" = "Cancel"
+"Users_module.Manage_function.CustomRole.Cancelled" = "❌ Permission editing cancelled."
+"Users_module.Manage_function.CustomRole.SessionExpired" = "❌ Error: editing session expired."
+"Users_module.Manage_function.CustomRole.PermissionsSetted" = "✅ Permissions for user {{.UserID}} have been successfully set.\n\n{{.Permissions}}"

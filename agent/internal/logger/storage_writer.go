@@ -2,9 +2,9 @@ package logger
 
 import (
 	"Billy/agent/internal/config"
-	"Billy/pkg/constants"
-	"Billy/pkg/encryption"
-	"Billy/pkg/storage"
+	"Billy/domain/constants"
+	"Billy/domain/encryption"
+	"Billy/domain/storage"
 	"bytes"
 	"compress/gzip"
 	"fmt"

@@ -4,8 +4,8 @@
 package persistence
 
 import (
-	"Billy/pkg/constants"
-	"Billy/pkg/errs"
+	"Billy/domain/constants"
+	"Billy/domain/errs"
 	"fmt"
 	"os"
 	"os/exec"

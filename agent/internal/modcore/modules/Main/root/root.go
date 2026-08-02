@@ -6,7 +6,7 @@ import (
 
 func GetModule() *handler.Module {
 	m := &handler.Module{
-		Name:        "root",
+		Name:        "start",
 		Preview:     "Root_module.Preview",
 		Description: "Root_module.Description",
 		Command:     "/start",

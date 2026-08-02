@@ -25,6 +25,8 @@ func Init(h *handler.Handler) {
 	securityModule.AddChildModule(logsModule)
 	securityModule.AddChildModule(usersModule)
 
+	h.Registry.RootModule = rootModule
+
 	h.Registry.RegisterModule(rootModule)
 	h.Registry.RegisterModule(menuModule)
 	h.Registry.RegisterModule(settingsModule)

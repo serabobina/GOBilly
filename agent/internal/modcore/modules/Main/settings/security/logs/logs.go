@@ -4,7 +4,8 @@ import (
 	"Billy/agent/internal/dependies"
 	"Billy/agent/internal/i18n"
 	"Billy/agent/internal/modcore/handler"
-	"Billy/pkg/controlChannel"
+	"Billy/agent/internal/modcore/modules/utils"
+	"Billy/domain/controlChannel"
 	"errors"
 	"fmt"
 	"strings"
@@ -42,7 +43,7 @@ func getlogs_function_callback_handler(h *handler.Handler, deps *dependies.Depen
 		}
 
 		preview := fmt.Sprintf("Log %s", log_date)
-		name := fmt.Sprintf("get_log_%s", log_date)
+		name := fmt.Sprintf("getlogs:%s", log_date)
 
 		h.Registry.RegisterCallback(handler.Callback{
 			Name: name,
@@ -63,6 +64,8 @@ func getlogs_function_callback_handler(h *handler.Handler, deps *dependies.Depen
 	if len(logs_list) == 0 {
 		msg_text = i18n.T("Logs_module.GetLogs_function.NoLogsYet")
 	}
+
+	markup.Buttons = append(markup.Buttons, utils.GetmenuButton())
 
 	msg := controlChannel.Message{
 		ChatID:      cd.ChatID,
@@ -97,7 +100,11 @@ func logger_printer(deps *dependies.Dependies, cd controlChannel.CallbackData, f
 
 	msg := controlChannel.Message{
 		ChatID: cd.ChatID,
-		Text:   fmt.Sprintf(i18n.T("Logs_module.GetLogs_function.LogEntry"), fileName, logEntry),
+		Text: i18n.Tf("Logs_module.GetLogs_function.LogEntry", map[string]string{
+			"LogName":  fileName,
+			"LogEntry": logEntry,
+		}),
+		ReplyMarkup: utils.GetDefaultKeyboard(),
 	}
 	return deps.ControlChannel.SendMessage(msg)
 }

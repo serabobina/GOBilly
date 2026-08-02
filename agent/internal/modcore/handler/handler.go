@@ -4,7 +4,7 @@ import (
 	"Billy/agent/internal/dependies"
 	"Billy/agent/internal/i18n"
 	"Billy/agent/internal/modcore/handler/auth"
-	"Billy/pkg/controlChannel"
+	"Billy/domain/controlChannel"
 	"context"
 	"fmt"
 	"sync"

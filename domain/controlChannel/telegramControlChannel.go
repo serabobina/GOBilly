@@ -31,12 +31,17 @@ func NewTelegramControlChannel(token string) (*TelegramControlChannel, error) {
 }
 
 func (t *TelegramControlChannel) SendMessage(msg Message) error {
+	_, err := t.SendMessageWithResult(msg)
+	return err
+}
+
+func (t *TelegramControlChannel) SendMessageWithResult(msg Message) (MessageResult, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	chatID, err := strconv.ParseInt(msg.ChatID, 10, 64)
 	if err != nil {
-		return fmt.Errorf("invalid chat ID: %s", msg.ChatID)
+		return MessageResult{}, fmt.Errorf("invalid chat ID: %s", msg.ChatID)
 	}
 
 	const maxLen = 4096
@@ -51,6 +56,7 @@ func (t *TelegramControlChannel) SendMessage(msg Message) error {
 		parts = append(parts, text)
 	}
 
+	var msgRes tgbotapi.Message
 	for i, part := range parts {
 		tgMsg := tgbotapi.NewMessage(chatID, part)
 		tgMsg.ParseMode = "HTML"
@@ -68,12 +74,61 @@ func (t *TelegramControlChannel) SendMessage(msg Message) error {
 			}
 		}
 
-		_, err = t.bot.Send(tgMsg)
+		msgRes, err = t.bot.Send(tgMsg)
 		if err != nil {
-			return err
+			return MessageResult{}, err
 		}
 	}
 
+	messageResult := MessageResult{
+		MessageID: fmt.Sprintf("%d", msgRes.MessageID),
+	}
+
+	return messageResult, nil
+}
+
+func (t *TelegramControlChannel) EditMessage(msgID string, msg Message) error {
+	chatID, err := strconv.Atoi(msg.ChatID)
+	if err != nil {
+		return err
+	}
+	messageID, err := strconv.Atoi(msgID)
+	if err != nil {
+		return err
+	}
+
+	editMsg := tgbotapi.NewEditMessageText(int64(chatID), messageID, msg.Text)
+
+	newKeyboard := tgbotapi.NewInlineKeyboardMarkup()
+	if msg.ReplyMarkup != nil {
+		for _, b := range msg.ReplyMarkup.Buttons {
+			newKeyboard.InlineKeyboard = append(newKeyboard.InlineKeyboard, tgbotapi.NewInlineKeyboardRow(
+				tgbotapi.NewInlineKeyboardButtonData(b.Preview, b.Name),
+			))
+		}
+	}
+
+	editMsg.ReplyMarkup = &newKeyboard
+
+	_, err = t.bot.Send(editMsg)
+	return err
+}
+
+func (t *TelegramControlChannel) DeleteMessage(msgID string, chatID string) error {
+	chatId, err := strconv.Atoi(chatID)
+	if err != nil {
+		return err
+	}
+	messageID, err := strconv.Atoi(msgID)
+	if err != nil {
+		return err
+	}
+
+	deleteMsg := tgbotapi.NewDeleteMessage(int64(chatId), messageID)
+
+	if _, err := t.bot.Send(deleteMsg); err != nil {
+		return err
+	}
 	return nil
 }
 

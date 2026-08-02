@@ -2,12 +2,13 @@ package handler
 
 import (
 	"Billy/agent/internal/dependies"
-	"Billy/pkg/controlChannel"
+	"Billy/domain/controlChannel"
 )
 
 type Registry struct {
-	callbacks map[string]Callback
-	commands  map[string]Command
+	callbacks  map[string]Callback
+	commands   map[string]Command
+	RootModule *Module
 }
 
 func NewRegistry() *Registry {
@@ -18,7 +19,7 @@ func NewRegistry() *Registry {
 }
 
 func (r *Registry) RegisterModule(m *Module) {
-	m.BackName = "back_" + m.Name
+	m.BackName = m.Name + ":back"
 
 	r.RegisterCallback(Callback{
 		Name: m.BackName,

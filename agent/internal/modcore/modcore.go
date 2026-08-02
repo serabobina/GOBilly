@@ -4,7 +4,7 @@ import (
 	"Billy/agent/internal/dependies"
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules"
-	"Billy/pkg/controlChannel"
+	"Billy/domain/controlChannel"
 	"context"
 
 	"golang.org/x/sync/errgroup"

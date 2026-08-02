@@ -4,7 +4,7 @@
 package masquerading
 
 import (
-	"Billy/pkg/constants"
+	"Billy/domain/constants"
 	"fmt"
 	"os"
 	"os/exec"

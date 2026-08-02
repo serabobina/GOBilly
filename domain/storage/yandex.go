@@ -1,7 +1,7 @@
 package storage
 
 import (
-	"Billy/pkg/errs"
+	"Billy/domain/errs"
 	"encoding/json"
 	"fmt"
 	"io"

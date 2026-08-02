@@ -23,6 +23,10 @@ type Message struct {
 	ReplyMarkup *ReplyMarkup
 }
 
+type MessageResult struct {
+	MessageID string
+}
+
 type CallbackData struct {
 	Name      string
 	ChatID    string
@@ -40,6 +44,12 @@ type CommandData struct {
 
 type ControlChannel interface {
 	SendMessage(msg Message) error
+
+	SendMessageWithResult(msg Message) (MessageResult, error)
+
+	EditMessage(msgID string, msg Message) error
+
+	DeleteMessage(msgID string, chatID string) error
 
 	Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan) error
 

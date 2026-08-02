@@ -1,7 +1,7 @@
 package session
 
 import (
-	"Billy/pkg/constants"
+	"Billy/domain/constants"
 	"encoding/json"
 	"os"
 	"sync"

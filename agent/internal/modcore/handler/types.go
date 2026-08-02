@@ -2,7 +2,7 @@ package handler
 
 import (
 	"Billy/agent/internal/dependies"
-	"Billy/pkg/controlChannel"
+	"Billy/domain/controlChannel"
 )
 
 type Command struct {
@@ -20,21 +20,27 @@ type CommandHandler func(h *Handler, deps *dependies.Dependies, cd controlChanne
 type CallbackHandler func(h *Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error
 
 type InvokeData struct {
-	ChatID string
-	UserID string
+	IsCallback bool
+	ChatID     string
+	FromUser   string
+	MessageID  string
 }
 
 func InvokeDataFromCallback(cd controlChannel.CallbackData) InvokeData {
 	return InvokeData{
-		ChatID: cd.ChatID,
-		UserID: cd.FromUser,
+		ChatID:     cd.ChatID,
+		FromUser:   cd.FromUser,
+		IsCallback: true,
+		MessageID:  cd.MessageID,
 	}
 }
 
 func InvokeDataFromMessage(md controlChannel.CommandData) InvokeData {
 	return InvokeData{
-		ChatID: md.ChatID,
-		UserID: md.FromUser,
+		ChatID:     md.ChatID,
+		FromUser:   md.FromUser,
+		IsCallback: false,
+		MessageID:  md.MessageID,
 	}
 }
 

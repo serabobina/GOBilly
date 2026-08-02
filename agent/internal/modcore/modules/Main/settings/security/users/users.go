@@ -1,9 +1,7 @@
 package users
 
 import (
-	"Billy/agent/internal/dependies"
 	"Billy/agent/internal/modcore/handler"
-	"Billy/pkg/controlChannel"
 )
 
 func GetModule() *handler.Module {
@@ -12,17 +10,19 @@ func GetModule() *handler.Module {
 		Preview:     "Users_module.Preview",
 		Description: "Users_module.Description",
 	}
-	addFunc := &handler.DocFunction{
+	addUserFunc := &handler.DocFunction{
 		Name:          "add_user",
 		Preview:       "Users_module.Add_function.Preview",
 		Documentation: "Users_module.Add_function.Documentation",
 		Command:       "/add_user",
 		Handler:       add_function_handler,
 	}
-	m.AddDocFunction(addFunc)
+	manageUserFunc := &handler.CallbackFunction{
+		Name:    "manage_users",
+		Preview: "Users_module.Manage_function.Preview",
+		Handler: manage_function_handler,
+	}
+	m.AddDocFunction(addUserFunc)
+	m.AddCallbackFunction(manageUserFunc)
 	return m
-}
-
-func add_function_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CommandData) error {
-	return nil
 }

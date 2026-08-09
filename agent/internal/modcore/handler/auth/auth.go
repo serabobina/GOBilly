@@ -30,18 +30,18 @@ func get_permission(actionName string) string {
 	return perm
 }
 
-func CheckPermission(perms settings.Permissions, perrmission string) bool {
+func CheckPermission(perms settings.Permissions, permission string) bool {
 	allowed := perms.Allowed
 	forbidden := perms.Forbidden
 
 	for _, p := range forbidden {
-		if p == perrmission {
+		if p == permission {
 			return false
 		}
 	}
 
 	for _, p := range allowed {
-		if p == perrmission {
+		if p == permission {
 			return true
 		}
 	}

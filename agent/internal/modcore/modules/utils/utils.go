@@ -3,8 +3,15 @@ package utils
 import (
 	"Billy/agent/internal/dependies"
 	"Billy/agent/internal/i18n"
+	"Billy/agent/internal/modcore/handler"
 	"Billy/domain/controlChannel"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"strings"
 )
+
+const maxTelegramCallbackLength = 64
 
 type Processing struct {
 	deps     *dependies.Dependies
@@ -13,7 +20,7 @@ type Processing struct {
 	chatID   string
 }
 
-func NewProcesing(deps *dependies.Dependies, chatID string) *Processing {
+func NewProcessing(deps *dependies.Dependies, chatID string) *Processing {
 	return &Processing{
 		deps:   deps,
 		chatID: chatID,
@@ -43,13 +50,60 @@ func (p *Processing) Close() error {
 	return nil
 }
 
-func GetmenuButton() controlChannel.Button {
+func GetBackButton(backName string) controlChannel.Button {
 	return controlChannel.Button{
-		Name:    "menu",
-		Preview: i18n.T("Menu_module.Preview"),
+		Name:    backName,
+		Preview: i18n.T("Common.Back"),
 	}
 }
 
-func GetDefaultKeyboard() *controlChannel.ReplyMarkup {
-	return &controlChannel.ReplyMarkup{Buttons: []controlChannel.Button{GetmenuButton()}}
+func GetDefaultKeyboard(backName string) *controlChannel.ReplyMarkup {
+	markup := &controlChannel.ReplyMarkup{
+		Buttons: []controlChannel.Button{},
+	}
+
+	if backName != "" {
+		markup.Buttons = append(markup.Buttons, GetBackButton(backName))
+	}
+
+	return markup
+}
+
+func CreateCloseButton(h *handler.Handler, deps *dependies.Dependies, msgID string, chatID string) controlChannel.Button {
+	close_btn_name := "menu:close"
+
+	return controlChannel.Button{
+		Name:    close_btn_name,
+		Preview: i18n.T("Common.Close"),
+	}
+}
+
+func BuildHashedCallbackData(permission string, args ...any) string {
+	var builder strings.Builder
+
+	for i, arg := range args {
+		if i > 0 {
+			builder.WriteString(":")
+		}
+		builder.WriteString(fmt.Sprintf("%v", arg))
+	}
+
+	rawPayload := builder.String()
+
+	hashBytes := sha256.Sum256([]byte(rawPayload))
+	fullHash := hex.EncodeToString(hashBytes[:])
+
+	prefix := permission + ":"
+	availableHashLen := maxTelegramCallbackLength - len(prefix)
+
+	if availableHashLen <= 0 {
+		panic(fmt.Sprintf("permission '%s' is too long for telegram callback_data limit", permission))
+	}
+
+	trimmedHash := fullHash
+	if len(trimmedHash) > availableHashLen {
+		trimmedHash = trimmedHash[:availableHashLen]
+	}
+
+	return prefix + trimmedHash
 }

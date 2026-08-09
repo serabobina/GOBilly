@@ -4,6 +4,7 @@ import (
 	"Billy/agent/internal/dependies"
 	"Billy/agent/internal/i18n"
 	"Billy/agent/internal/modcore/handler"
+	"Billy/agent/internal/modcore/modules/utils"
 	"Billy/domain/controlChannel"
 	"fmt"
 	"os"
@@ -30,16 +31,14 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func getSystemInfo_function_callback_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+func getSystemInfo_function_callback_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+
 	return deps.ControlChannel.EditMessage(cd.MessageID, controlChannel.Message{
-		ChatID: cd.ChatID,
-		Text:   i18n.Tf("System_module.Sysinfo.Message", getSystemInfoData()),
-		ReplyMarkup: &controlChannel.ReplyMarkup{
-			Buttons: []controlChannel.Button{
-				{},
-			},
-		},
-	})
+		ChatID:      cd.ChatID,
+		Text:        i18n.Tf("System_module.Sysinfo.Message", getSystemInfoData()),
+		ReplyMarkup: utils.GetDefaultKeyboard(cf.Parent.BackName),
+	},
+	)
 }
 
 func getSystemInfoData() map[string]string {
@@ -96,8 +95,6 @@ func getSystemInfoData() map[string]string {
 
 	return data
 }
-
-// Вспомогательные функции (те же самые, что и в предыдущем ответе)
 
 func getUsername() string {
 	for _, env := range []string{"USER", "USERNAME", "LOGNAME"} {

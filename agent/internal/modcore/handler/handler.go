@@ -12,7 +12,6 @@ import (
 
 type Handler struct {
 	Registry *Registry
-	mu       sync.RWMutex
 }
 
 func NewHandler() *Handler {
@@ -55,9 +54,7 @@ func (h *Handler) Run(deps *dependies.Dependies, ctx context.Context, callbackDa
 }
 
 func (h *Handler) handleCallbackData(deps *dependies.Dependies, cd controlChannel.CallbackData) {
-	h.mu.RLock()
-	cb, exists := h.Registry.callbacks[cd.Name]
-	h.mu.RUnlock()
+	cb, exists := h.Registry.GetCallback(cd.Name)
 
 	if !exists {
 		deps.ControlChannel.SendMessage(controlChannel.Message{
@@ -85,9 +82,7 @@ func (h *Handler) handleCallbackData(deps *dependies.Dependies, cd controlChanne
 }
 
 func (h *Handler) handleCommandData(deps *dependies.Dependies, cd controlChannel.CommandData) {
-	h.mu.RLock()
-	cmd, exists := h.Registry.commands["/"+cd.Name]
-	h.mu.RUnlock()
+	cmd, exists := h.Registry.GetCommand("/" + cd.Name)
 
 	if !exists {
 		deps.ControlChannel.SendMessage(controlChannel.Message{

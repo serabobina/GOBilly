@@ -11,5 +11,6 @@ func GetModule() *handler.Module {
 		Description: "Root_module.Description",
 		Command:     "/start",
 	}
+
 	return m
 }

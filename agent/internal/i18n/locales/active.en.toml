@@ -3,6 +3,7 @@
 "Common.Processing" = "Processing..."
 "Common.Success" = "Success"
 "Common.Back" = "Back"
+"Common.Close" = "Close"
 
 "Handler.UnknownCallback" = "❌ Unknown callback: {{.Callback}}"
 "Handler.UnknownCommand" = "❌ Unknown command: {{.Command}}"
@@ -25,14 +26,13 @@
 "Settings_module.Language_function.Preview" = "Change language"
 "Settings_module.Language_function.Description" = """Current language: {{.CurrentLanguage}}
 To change language, use buttons below."""
-"Settings_module.Language_function.LanguageSuccessfullyChanged" = "Language successfully changed"
 
 "Security_module.Preview" = "🔒 Security"
 "Security_module.Description" = "Security settings of RAT"
 
 "Security_module.SelfDelete_function.Preview" = "Self-delete"
 "Security_module.SelfDelete_function.Documentation" = "This function will delete RAT from the PC.\nIf you are sure, use <code>/selfdelete</code>"
-"Security_module.SelfDelete_function.ByeBye" = "In a few seconds RAT will be deleted from the PC. It was a pleasure dealing with you 🫡."
+"Security_module.SelfDelete_function.ByeBye" = "In a few seconds RAT will be deleted from the PC. See you later 🫡."
 
 "Logs_module.Preview" = "⌛ Logs"
 "Logs_module.Description" = "Checking logs of RAT. The logs store system information regarding the RAT's operation and are automatically updated every 2 minutes."
@@ -51,13 +51,15 @@ To change language, use buttons below."""
 "Users_module.Add_function.Preview" = "Add user"
 "Users_module.Add_function.Documentation" = "To add new user, use <code>/add_user 0000000</code>.\nBy default, the user is added without permissions."
 "Users_module.Add_function.UserHasAlreadyBeenAdded" = "User with ID {{.UserID}} has already been added."
+"Users_module.Add_function.UserHasBeenAdded" = "User with ID {{.UserID}} has been successfully added with zero permissions.\n\nYou can change their permissions in Back > Manage Users"
 
 "Users_module.Manage_function.Preview" = "Manage users"
 "Users_module.Manage_function.Description" = "To manage an existing user, use buttons below."
 "Users_module.Manage_function.NoUsers" = "No users have been added yet"
 "Users_module.Manage_function.UserNotFound" = "User with ID {{.UserID}} not found."
+"Users_module.Manage_function.UserPermissionsIsAlreadyBeingModified" = "Permissions for user with ID {{.UserID}} are already being modified."
 "Users_module.Manage_function.YouCantManageMainUserPermissions" = "Sorry, you cannot edit the main user's permissions."
-"Users_module.Manage_function.Message" = "Select role for {{.UserID}}:"
+"Users_module.Manage_function.Message" = "Permissions for user {{.UserID}}:\n\n{{.Permissions}}\n\nSelect a role from the options below or configure permissions manually:"
 "Users_module.Manage_function.AdminRole" = "⚙️ Admin"
 "Users_module.Manage_function.SetAdminRoleMessage" = "Role \"⚙️ Admin\" has been set for user {{.UserID}}.\n\n{{.Permissions}}"
 "Users_module.Manage_function.DefaultRole" = "🚫 Empty"
@@ -73,3 +75,55 @@ To change language, use buttons below."""
 "Users_module.Manage_function.CustomRole.Cancelled" = "❌ Permission editing cancelled."
 "Users_module.Manage_function.CustomRole.SessionExpired" = "❌ Error: editing session expired."
 "Users_module.Manage_function.CustomRole.PermissionsSetted" = "✅ Permissions for user {{.UserID}} have been successfully set.\n\n{{.Permissions}}"
+
+"System_module.Preview" = "💻 System"
+"System_module.Description" = "Module for managing the infected system."
+"System_module.GetSystemInfo_function.Preview" = "System information"
+"System_module.Sysinfo.Message" = """
+═══════════════════════════════════════════════
+🖥️  SYSTEM INFORMATION
+═══════════════════════════════════════════════
+
+📌 SYSTEM OVERVIEW
+  OS:           {{.OS}}
+  Architecture: {{.Arch}}
+  CPU Cores:    {{.CpuCores}}
+  Go Version:   {{.GoVersion}}
+  Compiler:     {{.Compiler}}
+
+📌 HOST INFORMATION
+  Hostname:     {{.Hostname}}
+  Username:     {{.Username}}
+  Home Dir:     {{.HomeDir}}
+  Working Dir:  {{.WorkingDir}}
+  Temp Dir:     {{.TempDir}}
+
+📌 UPTIME
+  Uptime:       {{.Uptime}}
+  Boot Time:    {{.BootTime}}
+
+📌 MEMORY
+  Total:        {{.MemTotal}}
+  Used:         {{.MemUsed}} ({{.MemPercent}})
+  Free:         {{.MemFree}}
+
+📌 DISKS
+{{.DiskInfo}}
+📌 NETWORK
+{{.NetworkInfo}}
+📌 PROCESSES
+  Total:        {{.ProcessCount}}
+  Current PID:  {{.CurrentPID}}
+  PPID:         {{.PPID}}
+
+📌 USERS
+{{.Users}}
+📌 ENVIRONMENT
+  PATH:         {{.Path}}
+  LANG:         {{.Lang}}
+  TERM:         {{.Term}}
+  SHELL:        {{.Shell}}
+
+📌 HARDWARE
+{{.CPUInfo}}
+"""

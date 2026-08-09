@@ -27,7 +27,7 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func selfDelete_function_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CommandData) error {
+func selfDelete_function_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	m := controlChannel.Message{
 		ChatID: cd.ChatID,
 		Text:   i18n.T("Security_module.SelfDelete_function.ByeBye"),

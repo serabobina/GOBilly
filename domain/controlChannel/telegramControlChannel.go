@@ -98,6 +98,7 @@ func (t *TelegramControlChannel) EditMessage(msgID string, msg Message) error {
 	}
 
 	editMsg := tgbotapi.NewEditMessageText(int64(chatID), messageID, msg.Text)
+	editMsg.ParseMode = "HTML"
 
 	newKeyboard := tgbotapi.NewInlineKeyboardMarkup()
 	if msg.ReplyMarkup != nil {

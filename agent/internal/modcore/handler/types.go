@@ -3,7 +3,10 @@ package handler
 import (
 	"Billy/agent/internal/dependies"
 	"Billy/domain/controlChannel"
+	"time"
 )
+
+const DefaultTTL = 5 * time.Minute
 
 type Command struct {
 	Name    string
@@ -77,12 +80,16 @@ type DocFunction struct {
 	Documentation string
 	Parent        *Module
 	Command       string
-	Handler       CommandHandler
+	Handler       DocFunctionHandler
 }
+
+type DocFunctionHandler func(h *Handler, deps *dependies.Dependies, cd controlChannel.CommandData, df *DocFunction) error
 
 type CallbackFunction struct {
 	Name    string
 	Preview string
-	Handler CallbackHandler
+	Handler CallbackFunctionHandler
 	Parent  *Module
 }
+
+type CallbackFunctionHandler func(h *Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, cf *CallbackFunction) error

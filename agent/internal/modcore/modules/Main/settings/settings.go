@@ -18,85 +18,64 @@ func GetModule() *handler.Module {
 		Preview:     "Settings_module.Preview",
 		Description: "Settings_module.Description",
 	}
+
 	langFunc := &handler.CallbackFunction{
 		Name:    "language",
 		Preview: "Settings_module.Language_function.Preview",
 		Handler: language_function_callback_handler,
 	}
-
 	m.AddCallbackFunction(langFunc)
 
 	return m
 }
 
-func language_function_callback_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
-	markup := controlChannel.ReplyMarkup{}
-
+func language_function_callback_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+	var buttons []controlChannel.Button
 	_, current := i18n.GetCurrent()
 
 	for t, l := range i18n.GetAvailable() {
-		name := fmt.Sprintf("language:%s", t)
-
 		if l == current {
 			continue
 		}
+
+		name := fmt.Sprintf("language:%s", t)
+
 		h.Registry.RegisterCallback(handler.Callback{
 			Name: name,
 			Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
-				return language_changer(deps, cd, t)
+				return language_changer(h, deps, cd, t, cf)
 			},
 		})
 
-		b := controlChannel.Button{
+		buttons = append(buttons, controlChannel.Button{
 			Name:    name,
 			Preview: capitalize(l),
-		}
-		markup.Buttons = append(markup.Buttons, b)
+		})
 	}
 
-	msg_text := i18n.Tf("Settings_module.Language_function.Description", map[string]string{
+	markup := utils.GetDefaultKeyboard(cf.Parent.BackName)
+	markup.Buttons = append(buttons, markup.Buttons...)
+
+	msgText := i18n.Tf("Settings_module.Language_function.Description", map[string]string{
 		"CurrentLanguage": capitalize(current),
 	})
 
-	markup.Buttons = append(markup.Buttons, utils.GetmenuButton())
-
 	msg := controlChannel.Message{
 		ChatID:      cd.ChatID,
-		Text:        msg_text,
-		ReplyMarkup: &markup,
+		Text:        msgText,
+		ReplyMarkup: markup,
 	}
+
+	if cd.MessageID != "" {
+		return deps.ControlChannel.EditMessage(cd.MessageID, msg)
+	}
+
 	return deps.ControlChannel.SendMessage(msg)
 }
 
-func capitalize(s string) string {
-	if s == "" {
-		return ""
-	}
-
-	r, size := utf8.DecodeRuneInString(s)
-	if r == utf8.RuneError {
-		return s
-	}
-
-	return string(unicode.ToUpper(r)) + s[size:]
-}
-
-func language_changer(deps *dependies.Dependies, cd controlChannel.CallbackData, tag string) error {
-	prs := utils.NewProcesing(deps, cd.ChatID)
-	if err := prs.Send(); err != nil {
-		return err
-	}
-	defer prs.Close()
-
-	exists := false
-	for t := range i18n.GetAvailable() {
-		if t == tag {
-			exists = true
-		}
-	}
-
-	if !exists {
-		return fmt.Errorf("No such language")
+func language_changer(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, tag string, cf *handler.CallbackFunction) error {
+	if _, exists := i18n.GetAvailable()[tag]; !exists {
+		return fmt.Errorf("language %s not found", tag)
 	}
 
 	i18n.SetLanguage(tag)
@@ -105,11 +84,16 @@ func language_changer(deps *dependies.Dependies, cd controlChannel.CallbackData,
 		s.General.Language = tag
 	})
 
-	msg := controlChannel.Message{
-		ChatID:      cd.ChatID,
-		Text:        i18n.T("Settings_module.Language_function.LanguageSuccessfullyChanged"),
-		ReplyMarkup: utils.GetDefaultKeyboard(),
-	}
+	return language_function_callback_handler(h, deps, cd, cf)
+}
 
-	return deps.ControlChannel.SendMessage(msg)
+func capitalize(s string) string {
+	if s == "" {
+		return ""
+	}
+	r, size := utf8.DecodeRuneInString(s)
+	if r == utf8.RuneError {
+		return s
+	}
+	return string(unicode.ToUpper(r)) + s[size:]
 }

@@ -7,7 +7,6 @@ import (
 	"Billy/agent/internal/modcore/modules/utils"
 	"Billy/domain/controlChannel"
 	"Billy/domain/settings"
-	"fmt"
 	"strconv"
 	"strings"
 	"sync"
@@ -43,7 +42,7 @@ var (
 	}
 )
 
-func add_function_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CommandData) error {
+func add_function_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	userID := strings.TrimSpace(cd.Args)
 	_, err := strconv.Atoi(userID)
 	if err != nil {
@@ -52,7 +51,7 @@ func add_function_handler(h *handler.Handler, deps *dependies.Dependies, cd cont
 			Text: i18n.Tf("Errors.InvalidArgs", map[string]string{
 				"Args": cd.Args,
 			}),
-			ReplyMarkup: utils.GetDefaultKeyboard(),
+			ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
 		})
 	}
 
@@ -60,7 +59,7 @@ func add_function_handler(h *handler.Handler, deps *dependies.Dependies, cd cont
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID:      cd.ChatID,
 			Text:        i18n.T("Users_module.Manage_function.YouCantManageMainUserPermissions"),
-			ReplyMarkup: utils.GetDefaultKeyboard(),
+			ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
 		})
 	}
 
@@ -70,62 +69,21 @@ func add_function_handler(h *handler.Handler, deps *dependies.Dependies, cd cont
 			Text: i18n.Tf("Users_module.Add_function.UserHasAlreadyBeenAdded", map[string]string{
 				"UserID": userID,
 			}),
-			ReplyMarkup: utils.GetDefaultKeyboard(),
+			ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
 		})
 	}
 
-	set_admin_role_name := fmt.Sprintf("add_user:set_admin_role_%s", userID)
-	set_admin_role_preview := i18n.T("Users_module.Manage_function.AdminRole")
-
-	set_default_role_name := fmt.Sprintf("add_user:set_default_role_%s", userID)
-	set_default_role_preview := i18n.T("Users_module.Manage_function.DefaultRole")
-
-	custom_role_name := fmt.Sprintf("add_user:custom_role_%s", userID)
-	custom_role_preview := i18n.T("Users_module.Manage_function.CustomRole")
-
-	h.Registry.RegisterCallback(handler.Callback{
-		Name: set_admin_role_name,
-		Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
-			return set_admin_role(h, deps, cd, userID)
-		},
+	deps.Settings.Update(func(s *settings.SettingsRoot) {
+		users := s.Users
+		users[userID] = default_role_settings
+		s.Users = users
 	})
-
-	h.Registry.RegisterCallback(handler.Callback{
-		Name: set_default_role_name,
-		Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
-			return set_default_role(h, deps, cd, userID)
-		},
-	})
-
-	h.Registry.RegisterCallback(handler.Callback{
-		Name: custom_role_name,
-		Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
-			return custom_role(h, deps, cd, userID)
-		},
-	})
-
-	markup := &controlChannel.ReplyMarkup{
-		Buttons: []controlChannel.Button{
-			{
-				Name:    set_admin_role_name,
-				Preview: set_admin_role_preview,
-			},
-			{
-				Name:    set_default_role_name,
-				Preview: set_default_role_preview,
-			},
-			{
-				Name:    custom_role_name,
-				Preview: custom_role_preview,
-			},
-		},
-	}
 
 	return deps.ControlChannel.SendMessage(controlChannel.Message{
 		ChatID: cd.ChatID,
-		Text: i18n.Tf("Users_module.Manage_function.Message", map[string]string{
+		Text: i18n.Tf("Users_module.Add_function.UserHasBeenAdded", map[string]string{
 			"UserID": userID,
 		}),
-		ReplyMarkup: markup,
+		ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
 	})
 }

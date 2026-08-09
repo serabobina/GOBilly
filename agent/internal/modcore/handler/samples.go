@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-func ModuleHandler(h *Handler, deps *dependies.Dependies, i InvokeData, m *Module) error {
+func ModuleSample(h *Handler, deps *dependies.Dependies, i InvokeData, m *Module) error {
 	module_buttons := []controlChannel.Button{}
 
 	for _, md := range m.Modules {
@@ -60,12 +60,25 @@ func ModuleHandler(h *Handler, deps *dependies.Dependies, i InvokeData, m *Modul
 	}
 }
 
-func DocFunctionHandler(h *Handler, deps *dependies.Dependies, i InvokeData, df *DocFunction) error {
+func DocFunctionSample(h *Handler, deps *dependies.Dependies, i InvokeData, df *DocFunction) error {
+	var buttons []controlChannel.Button
+
+	buttons = append(buttons, controlChannel.Button{
+		Name:    df.Parent.BackName,
+		Preview: i18n.T("Common.Back"),
+	})
+
 	docFunction_message := controlChannel.Message{
-		ChatID: i.ChatID,
-		Text:   i18n.T(df.Documentation),
+		ChatID:      i.ChatID,
+		Text:        i18n.T(df.Documentation),
+		ReplyMarkup: &controlChannel.ReplyMarkup{Buttons: buttons},
 	}
 
 	return deps.ControlChannel.EditMessage(i.MessageID, docFunction_message)
+
+}
+
+func CallbackFunctionSample(h *Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, cf *CallbackFunction) error {
+	return cf.Handler(h, deps, cd, cf)
 
 }

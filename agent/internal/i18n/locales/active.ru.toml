@@ -3,6 +3,7 @@
 "Common.Processing" = "Обработка..."
 "Common.Success" = "Успешно"
 "Common.Back" = "Назад"
+"Common.Close" = "Закрыть"
 
 "Handler.UnknownCallback" = "❌ Неизвестный callback: {{.Callback}}"
 "Handler.UnknownCommand" = "❌ Неизвестная команда: {{.Command}}"
@@ -25,14 +26,13 @@
 "Settings_module.Language_function.Preview" = "Изменить язык"
 "Settings_module.Language_function.Description" = """Текущий язык: {{.CurrentLanguage}}
 Чтобы изменить язык, используйте кнопки ниже."""
-"Settings_module.Language_function.LanguageSuccessfullyChanged" = "Язык успешно изменён"
 
 "Security_module.Preview" = "🔒 Безопасность"
 "Security_module.Description" = "Настройки безопасности RAT"
 
 "Security_module.SelfDelete_function.Preview" = "Самоудаление"
 "Security_module.SelfDelete_function.Documentation" = "Эта функция позволит удалить RAT с ПК.\nЕсли вы уверены, используйте <code>/selfdelete</code>"
-"Security_module.SelfDelete_function.ByeBye" = "Через несколько секунд RAT будет удален с ПК. С вами было приятно иметь дело 🫡."
+"Security_module.SelfDelete_function.ByeBye" = "Через несколько секунд RAT будет удален с ПК. До новых встреч 🫡."
 
 "Logs_module.Preview" = "⌛ Логи"
 "Logs_module.Description" = "Проверка логов RAT. Логи хранят системную информацию о работе RAT и автоматически обновляются каждые 2 минуты."
@@ -51,18 +51,20 @@
 "Users_module.Add_function.Preview" = "Добавить пользователя"
 "Users_module.Add_function.Documentation" = "Чтобы добавить нового пользователя, используйте <code>/add_user 0000000</code>.\nПо умолчанию пользователь добавляется без прав."
 "Users_module.Add_function.UserHasAlreadyBeenAdded" = "Пользователь с ID {{.UserID}} уже добавлен."
+"Users_module.Add_function.UserHasBeenAdded" = "Пользователь с ID {{.UserID}} успешно добавлен с нулевыми правами.\n\nИзменить его права можно в Назад > Управление пользователями"
 
 "Users_module.Manage_function.Preview" = "Управление пользователями"
 "Users_module.Manage_function.Description" = "Чтобы управлять существующим пользователем, используйте кнопки ниже."
-"Users_module.Manage_function.NoUsers" = "Ни одного ателя еще не добавлено"
+"Users_module.Manage_function.NoUsers" = "Ни одного пользователя еще не добавлено"
 "Users_module.Manage_function.UserNotFound" = "Пользователь с ID {{.UserID}} не найден."
+"Users_module.Manage_function.UserPermissionsIsAlreadyBeingModified" = "Права пользователя с ID {{.UserID}} уже изменяются."
 "Users_module.Manage_function.YouCantManageMainUserPermissions" = "Извините, но вы не можете редактировать права главного пользователя."
-"Users_module.Manage_function.Message" = "Выберете роль для {{.UserID}}:"
+"Users_module.Manage_function.Message" = "Права для пользователя {{.UserID}}:\n\n{{.Permissions}}\n\nВыберите роль из представленных ниже или настройте права пользователя самостоятельно:"
 "Users_module.Manage_function.AdminRole" = "⚙️ Админ"
 "Users_module.Manage_function.SetAdminRoleMessage" = "Роль \"⚙️ Админ\" установлена для пользователя {{.UserID}}.\n\n{{.Permissions}}"
 "Users_module.Manage_function.DefaultRole" = "🚫 Пустой"
 "Users_module.Manage_function.SetDefaultRoleMessage" = "Роль \"🚫 Пустой\" установлена для пользователя {{.UserID}}.\n\n{{.Permissions}}"
-"Users_module.Manage_function.CustomRole" = "🎛 Кастомизировання настройка"
+"Users_module.Manage_function.CustomRole" = "🎛 Кастомизированная настройка"
 "Users_module.Manage_function.CustomRole.UserAlreadyEditing" = "❌ Права пользователя {{.UserID}} в данный момент уже изменяются."
 "Users_module.Manage_function.CustomRole.ManageModule" = "Для изменения используйте кнопки ниже\n\n{{.Name}}"
 "Users_module.Manage_function.CustomRole.Enabled" = "✔️ {{.Name}}"

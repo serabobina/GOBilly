@@ -27,7 +27,7 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func getlogs_function_callback_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+func getlogs_function_callback_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	markup := controlChannel.ReplyMarkup{}
 
 	logs_list, err := deps.StorageLogger.GetLogsList()
@@ -43,14 +43,14 @@ func getlogs_function_callback_handler(h *handler.Handler, deps *dependies.Depen
 		}
 
 		preview := fmt.Sprintf("Log %s", log_date)
-		name := fmt.Sprintf("getlogs:%s", log_date)
+		name := utils.BuildHashedCallbackData("getlogs", log_date)
 
-		h.Registry.RegisterCallback(handler.Callback{
+		h.Registry.RegisterTemporaryCallback(handler.Callback{
 			Name: name,
 			Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
-				return logger_printer(deps, cd, f)
+				return logger_printer(h, deps, cd, f)
 			},
-		})
+		}, handler.DefaultTTL)
 
 		b := controlChannel.Button{
 			Name:    name,
@@ -65,14 +65,14 @@ func getlogs_function_callback_handler(h *handler.Handler, deps *dependies.Depen
 		msg_text = i18n.T("Logs_module.GetLogs_function.NoLogsYet")
 	}
 
-	markup.Buttons = append(markup.Buttons, utils.GetmenuButton())
+	markup.Buttons = append(markup.Buttons, utils.GetBackButton(cf.Parent.BackName))
 
 	msg := controlChannel.Message{
 		ChatID:      cd.ChatID,
 		Text:        msg_text,
 		ReplyMarkup: &markup,
 	}
-	return deps.ControlChannel.SendMessage(msg)
+	return deps.ControlChannel.EditMessage(cd.MessageID, msg)
 }
 
 func parseLogDateTime(filename string) (string, error) {
@@ -89,7 +89,7 @@ func parseLogDateTime(filename string) (string, error) {
 	return dateTime, nil
 }
 
-func logger_printer(deps *dependies.Dependies, cd controlChannel.CallbackData, fileName string) error {
+func logger_printer(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, fileName string) error {
 	logData, err := deps.StorageLogger.GetLogContent(fileName)
 
 	if err != nil {
@@ -104,7 +104,9 @@ func logger_printer(deps *dependies.Dependies, cd controlChannel.CallbackData, f
 			"LogName":  fileName,
 			"LogEntry": logEntry,
 		}),
-		ReplyMarkup: utils.GetDefaultKeyboard(),
+		ReplyMarkup: &controlChannel.ReplyMarkup{Buttons: []controlChannel.Button{
+			utils.CreateCloseButton(h, deps, cd.MessageID, cd.ChatID),
+		}},
 	}
 	return deps.ControlChannel.SendMessage(msg)
 }

@@ -1,7 +1,7 @@
 package handler
 
 import (
-	"Billy/agent/internal/dependies"
+	"Billy/agent/internal/dependencies"
 	"Billy/domain/controlChannel"
 	"time"
 )
@@ -19,8 +19,8 @@ type Callback struct {
 	Handler CallbackHandler
 }
 
-type CommandHandler func(h *Handler, deps *dependies.Dependies, cd controlChannel.CommandData) error
-type CallbackHandler func(h *Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error
+type CommandHandler func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData) error
+type CallbackHandler func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error
 
 type InvokeData struct {
 	IsCallback bool
@@ -83,7 +83,7 @@ type DocFunction struct {
 	Handler       DocFunctionHandler
 }
 
-type DocFunctionHandler func(h *Handler, deps *dependies.Dependies, cd controlChannel.CommandData, df *DocFunction) error
+type DocFunctionHandler func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *DocFunction) error
 
 type CallbackFunction struct {
 	Name    string
@@ -92,4 +92,4 @@ type CallbackFunction struct {
 	Parent  *Module
 }
 
-type CallbackFunctionHandler func(h *Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, cf *CallbackFunction) error
+type CallbackFunctionHandler func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *CallbackFunction) error

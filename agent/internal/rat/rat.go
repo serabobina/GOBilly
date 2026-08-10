@@ -5,7 +5,7 @@ import (
 	"Billy/agent/internal/MITRE/masquerading"
 	"Billy/agent/internal/MITRE/persistence"
 	"Billy/agent/internal/MITRE/virtualization"
-	"Billy/agent/internal/dependies"
+	"Billy/agent/internal/dependencies"
 	"Billy/agent/internal/modcore"
 	"context"
 	"fmt"
@@ -23,7 +23,7 @@ func Run() {
 		os.Exit(0)
 	}
 
-	deps, err := dependies.NewDependies()
+	deps, err := dependencies.NewDependencies()
 	if err != nil {
 		return
 	}

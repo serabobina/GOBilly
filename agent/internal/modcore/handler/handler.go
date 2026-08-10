@@ -1,7 +1,7 @@
 package handler
 
 import (
-	"Billy/agent/internal/dependies"
+	"Billy/agent/internal/dependencies"
 	"Billy/agent/internal/i18n"
 	"Billy/agent/internal/modcore/handler/auth"
 	"Billy/domain/controlChannel"
@@ -20,7 +20,7 @@ func NewHandler() *Handler {
 	}
 }
 
-func (h *Handler) Run(deps *dependies.Dependies, ctx context.Context, callbackDataChan controlChannel.CallbackDataChan, commandDataChan controlChannel.CommandDataChan) error {
+func (h *Handler) Run(deps *dependencies.Dependencies, ctx context.Context, callbackDataChan controlChannel.CallbackDataChan, commandDataChan controlChannel.CommandDataChan) error {
 	const numWorkers = 5
 	var wg sync.WaitGroup
 
@@ -53,13 +53,26 @@ func (h *Handler) Run(deps *dependies.Dependies, ctx context.Context, callbackDa
 	return nil
 }
 
-func (h *Handler) handleCallbackData(deps *dependies.Dependies, cd controlChannel.CallbackData) {
+func (h *Handler) handleCallbackData(deps *dependencies.Dependencies, cd controlChannel.CallbackData) {
+	defer func() {
+		if r := recover(); r != nil {
+			deps.ControlChannel.SendMessage(controlChannel.Message{
+				ChatID: cd.ChatID,
+				Text: i18n.Tf("Handler.Error", map[string]string{
+					"Error": fmt.Sprintf("Critical Runtime Panic: %v", r),
+				}),
+			})
+		}
+	}()
+
 	cb, exists := h.Registry.GetCallback(cd.Name)
 
 	if !exists {
 		deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: cd.ChatID,
-			Text:   fmt.Sprintf(i18n.T("Handler.UnknownCallback"), cd.Name),
+			Text: i18n.Tf("Handler.UnknownCallback", map[string]string{
+				"Callback": cd.Name,
+			}),
 		})
 		return
 	}
@@ -75,19 +88,34 @@ func (h *Handler) handleCallbackData(deps *dependies.Dependies, cd controlChanne
 	if err := cb.Handler(h, deps, cd); err != nil {
 		deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: cd.ChatID,
-			Text:   fmt.Sprintf(i18n.T("Handler.Error"), err.Error()),
+			Text: i18n.Tf("Handler.Error", map[string]string{
+				"Error": err.Error(),
+			}),
+			WithoutHTML: true,
 		})
 	}
-
 }
 
-func (h *Handler) handleCommandData(deps *dependies.Dependies, cd controlChannel.CommandData) {
+func (h *Handler) handleCommandData(deps *dependencies.Dependencies, cd controlChannel.CommandData) {
+	defer func() {
+		if r := recover(); r != nil {
+			deps.ControlChannel.SendMessage(controlChannel.Message{
+				ChatID: cd.ChatID,
+				Text: i18n.Tf("Handler.Error", map[string]string{
+					"Error": fmt.Sprintf("Critical Runtime Panic: %v", r),
+				}),
+			})
+		}
+	}()
+
 	cmd, exists := h.Registry.GetCommand("/" + cd.Name)
 
 	if !exists {
 		deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: cd.ChatID,
-			Text:   fmt.Sprintf(i18n.T("Handler.UnknownCommand"), cd.Name),
+			Text: i18n.Tf("Handler.UnknownCommand", map[string]string{
+				"Command": cd.Name,
+			}),
 		})
 		return
 	}
@@ -103,8 +131,10 @@ func (h *Handler) handleCommandData(deps *dependies.Dependies, cd controlChannel
 	if err := cmd.Handler(h, deps, cd); err != nil {
 		deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: cd.ChatID,
-			Text:   fmt.Sprintf(i18n.T("Handler.Error"), err.Error()),
+			Text: i18n.Tf("Handler.Error", map[string]string{
+				"Error": err.Error(),
+			}),
+			WithoutHTML: true,
 		})
 	}
-
 }

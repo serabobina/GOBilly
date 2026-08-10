@@ -2,7 +2,7 @@ package security
 
 import (
 	"Billy/agent/internal/MITRE/uninstaller"
-	"Billy/agent/internal/dependies"
+	"Billy/agent/internal/dependencies"
 	"Billy/agent/internal/i18n"
 	"Billy/agent/internal/modcore/handler"
 	"Billy/domain/controlChannel"
@@ -27,7 +27,7 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func selfDelete_function_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CommandData, df *handler.DocFunction) error {
+func selfDelete_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	m := controlChannel.Message{
 		ChatID: cd.ChatID,
 		Text:   i18n.T("Security_module.SelfDelete_function.ByeBye"),

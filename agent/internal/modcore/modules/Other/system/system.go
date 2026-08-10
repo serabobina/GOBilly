@@ -1,7 +1,7 @@
 package system
 
 import (
-	"Billy/agent/internal/dependies"
+	"Billy/agent/internal/dependencies"
 	"Billy/agent/internal/i18n"
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules/utils"
@@ -31,7 +31,7 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func getSystemInfo_function_callback_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func getSystemInfo_function_callback_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 
 	return deps.ControlChannel.EditMessage(cd.MessageID, controlChannel.Message{
 		ChatID:      cd.ChatID,

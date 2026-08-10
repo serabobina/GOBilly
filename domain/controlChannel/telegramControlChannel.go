@@ -59,7 +59,10 @@ func (t *TelegramControlChannel) SendMessageWithResult(msg Message) (MessageResu
 	var msgRes tgbotapi.Message
 	for i, part := range parts {
 		tgMsg := tgbotapi.NewMessage(chatID, part)
-		tgMsg.ParseMode = "HTML"
+
+		if !msg.WithoutHTML {
+			tgMsg.ParseMode = "HTML"
+		}
 
 		if i == len(parts)-1 {
 			if msg.ReplyMarkup != nil && len(msg.ReplyMarkup.Buttons) > 0 {
@@ -131,6 +134,144 @@ func (t *TelegramControlChannel) DeleteMessage(msgID string, chatID string) erro
 		return err
 	}
 	return nil
+}
+
+func buildInlineKeyboardMarkup(markup *ReplyMarkup) *tgbotapi.InlineKeyboardMarkup {
+	if markup == nil || len(markup.Buttons) == 0 {
+		return nil
+	}
+	var rows [][]tgbotapi.InlineKeyboardButton
+	for _, btn := range markup.Buttons {
+		rows = append(rows, tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData(btn.Preview, btn.Name),
+		))
+	}
+	keyboard := tgbotapi.NewInlineKeyboardMarkup(rows...)
+	return &keyboard
+}
+
+func (t *TelegramControlChannel) SendDocument(msg MediaMessage) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	chatID, err := strconv.ParseInt(msg.ChatID, 10, 64)
+	if err != nil {
+		return fmt.Errorf("invalid chat ID: %s", msg.ChatID)
+	}
+
+	var fileRequest tgbotapi.RequestFileData
+	if len(msg.FileBytes) > 0 {
+		fileRequest = tgbotapi.FileBytes{
+			Name:  msg.FileName,
+			Bytes: msg.FileBytes,
+		}
+	} else {
+		fileRequest = tgbotapi.FilePath(msg.FilePath)
+	}
+
+	doc := tgbotapi.NewDocument(chatID, fileRequest)
+	doc.Caption = msg.Caption
+	doc.ParseMode = "HTML"
+
+	if keyboard := buildInlineKeyboardMarkup(msg.ReplyMarkup); keyboard != nil {
+		doc.ReplyMarkup = keyboard
+	}
+
+	_, err = t.bot.Send(doc)
+	return err
+}
+
+func (t *TelegramControlChannel) SendVideo(msg MediaMessage) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	chatID, err := strconv.ParseInt(msg.ChatID, 10, 64)
+	if err != nil {
+		return fmt.Errorf("invalid chat ID: %s", msg.ChatID)
+	}
+
+	var fileRequest tgbotapi.RequestFileData
+	if len(msg.FileBytes) > 0 {
+		fileRequest = tgbotapi.FileBytes{
+			Name:  msg.FileName,
+			Bytes: msg.FileBytes,
+		}
+	} else {
+		fileRequest = tgbotapi.FilePath(msg.FilePath)
+	}
+
+	video := tgbotapi.NewVideo(chatID, fileRequest)
+	video.Caption = msg.Caption
+	video.ParseMode = "HTML"
+
+	if keyboard := buildInlineKeyboardMarkup(msg.ReplyMarkup); keyboard != nil {
+		video.ReplyMarkup = keyboard
+	}
+
+	_, err = t.bot.Send(video)
+	return err
+}
+
+func (t *TelegramControlChannel) SendAudio(msg MediaMessage) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	chatID, err := strconv.ParseInt(msg.ChatID, 10, 64)
+	if err != nil {
+		return fmt.Errorf("invalid chat ID: %s", msg.ChatID)
+	}
+
+	var fileRequest tgbotapi.RequestFileData
+	if len(msg.FileBytes) > 0 {
+		fileRequest = tgbotapi.FileBytes{
+			Name:  msg.FileName,
+			Bytes: msg.FileBytes,
+		}
+	} else {
+		fileRequest = tgbotapi.FilePath(msg.FilePath)
+	}
+
+	audio := tgbotapi.NewAudio(chatID, fileRequest)
+	audio.Caption = msg.Caption
+	audio.ParseMode = "HTML"
+
+	if keyboard := buildInlineKeyboardMarkup(msg.ReplyMarkup); keyboard != nil {
+		audio.ReplyMarkup = keyboard
+	}
+
+	_, err = t.bot.Send(audio)
+	return err
+}
+
+func (t *TelegramControlChannel) SendPhoto(msg MediaMessage) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	chatID, err := strconv.ParseInt(msg.ChatID, 10, 64)
+	if err != nil {
+		return fmt.Errorf("invalid chat ID: %s", msg.ChatID)
+	}
+
+	var fileRequest tgbotapi.RequestFileData
+	if len(msg.FileBytes) > 0 {
+		fileRequest = tgbotapi.FileBytes{
+			Name:  msg.FileName,
+			Bytes: msg.FileBytes,
+		}
+	} else {
+		fileRequest = tgbotapi.FilePath(msg.FilePath)
+	}
+
+	photo := tgbotapi.NewPhoto(chatID, fileRequest)
+	photo.Caption = msg.Caption
+	photo.ParseMode = "HTML"
+
+	if keyboard := buildInlineKeyboardMarkup(msg.ReplyMarkup); keyboard != nil {
+		photo.ReplyMarkup = keyboard
+	}
+
+	_, err = t.bot.Send(photo)
+	return err
 }
 
 func (t *TelegramControlChannel) Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan) error {

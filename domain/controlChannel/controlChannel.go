@@ -20,6 +20,7 @@ type Button struct {
 type Message struct {
 	ChatID      string
 	Text        string
+	WithoutHTML bool
 	ReplyMarkup *ReplyMarkup
 }
 
@@ -42,6 +43,15 @@ type CommandData struct {
 	FromUser  string
 }
 
+type MediaMessage struct {
+	ChatID      string
+	Caption     string
+	FilePath    string
+	FileBytes   []byte
+	FileName    string
+	ReplyMarkup *ReplyMarkup
+}
+
 type ControlChannel interface {
 	SendMessage(msg Message) error
 
@@ -50,6 +60,14 @@ type ControlChannel interface {
 	EditMessage(msgID string, msg Message) error
 
 	DeleteMessage(msgID string, chatID string) error
+
+	SendDocument(msg MediaMessage) error
+
+	SendVideo(msg MediaMessage) error
+
+	SendAudio(msg MediaMessage) error
+
+	SendPhoto(msg MediaMessage) error
 
 	Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan) error
 

@@ -1,7 +1,7 @@
 package modcore
 
 import (
-	"Billy/agent/internal/dependies"
+	"Billy/agent/internal/dependencies"
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules"
 	"Billy/domain/controlChannel"
@@ -11,13 +11,13 @@ import (
 )
 
 type ModCore struct {
-	deps             *dependies.Dependies
+	deps             *dependencies.Dependencies
 	handler          *handler.Handler
 	callbackDataChan controlChannel.CallbackDataChan
 	commandDataChan  controlChannel.CommandDataChan
 }
 
-func New(deps *dependies.Dependies) *ModCore {
+func New(deps *dependencies.Dependencies) *ModCore {
 	h := handler.NewHandler()
 	modules.Init(h)
 

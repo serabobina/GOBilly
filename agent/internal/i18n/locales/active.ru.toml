@@ -127,3 +127,104 @@
 📌 ЖЕЛЕЗО
 {{.CPUInfo}}
 """
+
+"Devices_module.Preview" = "📱 Устройства"
+"Devices_module.Description" = "Управление подключенными устройствами и периферией.\n\nВнимание! Некоторые из устройств могут некорректно работать на ОС Linux."
+
+"Keyboard_module.Preview" = "⌨️ Клавиатура"
+"Keyboard_module.Description" = "Модуль управления физической и виртуальной клавиатурой."
+
+"Keyboard_module.PressKey_function.Preview" = "Нажатие клавиш"
+"Keyboard_module.PressKey_function.Documentation" = "Используйте <code>/presskey alt+shift</code> или <code>/presskey ctrl+c</code> для имитации нажатия сочетаний клавиш."
+"Keyboard_module.PressKey_function.Success" = "✅ Выполнено нажатие: <code>{{.Keys}}</code>"
+
+"Keyboard_module.TypeText_function.Preview" = "Ввод текста"
+"Keyboard_module.TypeText_function.Documentation" = "Используйте <code>/text Ваш текст</code> для ввода текста на целевой машине."
+"Keyboard_module.TypeText_function.Success" = "✅ Текст успешно введен: <code>{{.Text}}</code>"
+
+"Keyboard_module.BlockKeyboard_function.Preview" = "Заблокировать"
+"Keyboard_module.BlockKeyboard_function.Documentation" = "Используйте <code>/block 10</code> для временной блокировки клавиатуры (от 1 до 180 секунд)."
+"Keyboard_module.BlockKeyboard_function.InvalidDuration" = "❌ Укажите корректную длительность блокировки в секундах (от 1 до 180)."
+"Keyboard_module.BlockKeyboard_function.Success" = "🔒 Клавиатура заблокирована на {{.Seconds}} сек."
+"Keyboard_module.BlockKeyboard_function.Error" = "❌ Ошибка блокировки клавиатуры: {{.Error}}"
+"Keyboard_module.BlockKeyboard_function.Unblocked" = "🔓 Клавиатура разблокированна."
+
+"Mouse_module.Preview" = "🖱 Мышь"
+"Mouse_module.Description" = "Модуль управления курсором и кнопками мыши."
+
+"Mouse_module.GetCoords_function.Preview" = "Получить координаты"
+"Mouse_module.GetCoords_function.Success" = "📍 Текущие координаты курсора: X: <code>{{.X}}</code>, Y: <code>{{.Y}}</code>"
+
+"Mouse_module.MoveCursor_function.Preview" = "Переместить курсор"
+"Mouse_module.MoveCursor_function.Documentation" = "Используйте <code>/move 500 300</code> для перемещения курсора по координатам X и Y."
+"Mouse_module.MoveCursor_function.Success" = "🎯 Курсор перемещен в координаты: X: <code>{{.X}}</code>, Y: <code>{{.Y}}</code>"
+
+"Mouse_module.LeftClick_function.Preview" = "ЛКМ клик"
+"Mouse_module.LeftClick_function.Success" = "🖱 Выполнен клик левой кнопкой мыши"
+
+"Mouse_module.RightClick_function.Preview" = "ПКМ клик"
+"Mouse_module.RightClick_function.Success" = "🖱 Выполнен клик правой кнопкой мыши"
+
+"Mouse_module.DoubleClick_function.Preview" = "Двойной клик"
+"Mouse_module.DoubleClick_function.Success" = "🖱 Выполнен двойной клик мыши"
+
+"Mouse_module.MouseDown_function.Preview" = "Зажать ЛКМ"
+"Mouse_module.MouseDown_function.Success" = "👇 Левая кнопка мыши зажата"
+
+"Mouse_module.MouseUp_function.Preview" = "Отпустить ЛКМ"
+"Mouse_module.MouseUp_function.Success" = "👆 Левая кнопка мыши отпущена"
+
+"Mouse_module.FreezeMouse_function.Preview" = "Заморозить"
+"Mouse_module.FreezeMouse_function.Documentation" = "Используйте <code>/freeze 10</code> для заморозки курсора мыши (от 1 до 180 секунд)."
+"Mouse_module.FreezeMouse_function.InvalidDuration" = "❌ Укажите корректную длительность заморозки в секундах (от 1 до 180)."
+"Mouse_module.FreezeMouse_function.Success" = "🧊 Курсор мыши заморожен на {{.Seconds}} сек."
+"Mouse_module.FreezeMouse_function.Error" = "❌ Ошибка блокировки курсора мыши: {{.Error}}"
+"Mouse_module.FreezeMouse_function.Unblocked" = "🔓 Курсор мыши разблокирован."
+
+
+"Screen_module.Preview" = "🖥 Экран"
+"Screen_module.Description" = "Управление экраном и захват изображения."
+
+"Screen_module.GetResolution_function.Preview" = "Получить разрешение"
+"Screen_module.GetResolution_function.Success" = "📐 Разрешение экрана: <code>{{.Width}}x{{.Height}}</code>"
+
+"Screen_module.TakeScreenshot_function.Preview" = "Сделать скриншот"
+"Screen_module.TakeScreenshot_function.Success" = "📸 Скриншот успешно получен"
+
+
+"Microphone_module.Preview" = "🎙 Микрофон"
+"Microphone_module.Description" = "Захват и запись звука с микрофонов."
+
+"Microphone_module.GetMicrophones_function.Preview" = "Получить устройства"
+"Microphone_module.GetMicrophones_function.Success" = "🎙 Доступные микрофоны:\n\n<code>{{.Devices}}</code>"
+"Microphone_module.GetMicrophones_function.NoDevices" = "❌ Доступные микрофоны не найдены."
+
+"Microphone_module.RecordMicrophone_function.InvalidDeviceID" = "❌ Микрофон с таким индексом не найден."
+"Microphone_module.RecordMicrophone_function.FinishedSending" = "✅ Запись аудио окончена. Отправка файла..."
+"Microphone_module.RecordMicrophone_function.Preview" = "Записать аудио"
+"Microphone_module.RecordMicrophone_function.Documentation" = "Используйте <code>/record_microphone 1 10</code> (где 1 — ID устройства, 10 — время в секундах от 1 до 180)."
+"Microphone_module.RecordMicrophone_function.InvalidArgs" = "❌ Укажите корректный номер устройства и длительность от 1 до 180 секунд."
+"Microphone_module.RecordMicrophone_function.Started" = "🎙 Запись с устройства {{.DeviceID}} запущена на {{.Seconds}} сек. Файл будет отправлен по завершении."
+"Microphone_module.RecordMicrophone_function.Error" = "❌ Ошибка записи аудио: {{.Error}}"
+
+
+"Camera_module.Preview" = "📷 Камера"
+"Camera_module.Description" = "Модуль взаимодействия с веб-камерами."
+
+"Camera_module.GetCameras_function.Preview" = "Получить список камер"
+"Camera_module.GetCameras_function.Success" = "📷 Доступные камеры:\n\n<code>{{.Devices}}</code>"
+"Camera_module.GetCameras_function.NoDevices" = "❌ Доступные камеры не найдены."
+
+"Camera_module.TakePhoto_function.InvalidDeviceID" = "❌ Камера с таким индексом не найдена."
+"Camera_module.TakePhoto_function.Preview" = "Сделать снимок"
+"Camera_module.TakePhoto_function.Documentation" = "Используйте <code>/take_photo 1</code> (где 1 — номер устройства из списка) для получения снимка."
+"Camera_module.TakePhoto_function.InvalidArgs" = "❌ Укажите корректный номер устройства (ID)."
+"Camera_module.TakePhoto_function.Success" = "📸 Снимок с устройства {{.DeviceID}} успешно получен. Отправка файла..."
+
+"Camera_module.RecordVideo_function.Preview" = "Записать видео"
+"Camera_module.RecordVideo_function.Documentation" = "Используйте <code>/record_video 1 10</code> (где 1 — номер камеры, 10 — время в секундах от 1 до 180)."
+"Camera_module.RecordVideo_function.InvalidDuration" = "❌ Укажите корректную длительность записи в секундах (от 1 до 180)."
+"Camera_module.RecordVideo_function.InvalidDeviceID" = "❌ Камера с таким индексом не найдена."
+"Camera_module.RecordVideo_function.Started" = "🎥 Запись видео с камеры {{.DeviceID}} начата ({{.Seconds}} сек.)..."
+"Camera_module.RecordVideo_function.Error" = "❌ Ошибка записи видео: {{.Error}}"
+"Camera_module.RecordVideo_function.FinishedSending" = "✅ Запись видео окончена. Отправка файла..."

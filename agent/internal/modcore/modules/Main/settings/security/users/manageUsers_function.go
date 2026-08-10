@@ -1,7 +1,7 @@
 package users
 
 import (
-	"Billy/agent/internal/dependies"
+	"Billy/agent/internal/dependencies"
 	"Billy/agent/internal/i18n"
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/handler/auth"
@@ -19,7 +19,7 @@ var default_role_settings = settings.UserSettings{
 	},
 }
 
-func manage_function_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func manage_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	s := deps.Settings.Get()
 
 	markup := controlChannel.ReplyMarkup{}
@@ -34,7 +34,7 @@ func manage_function_handler(h *handler.Handler, deps *dependies.Dependies, cd c
 
 		manage_user_name := utils.BuildHashedCallbackData("manage_users", userID)
 		manage_user_preview := userID
-		manage_user_handler := func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		manage_user_handler := func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			return manage_user(h, deps, cd, userID, cf)
 		}
 		markup.Buttons = append(markup.Buttons, controlChannel.Button{
@@ -61,7 +61,7 @@ func manage_function_handler(h *handler.Handler, deps *dependies.Dependies, cd c
 	})
 }
 
-func manage_user(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, userID string, cf *handler.CallbackFunction) error {
+func manage_user(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, userID string, cf *handler.CallbackFunction) error {
 	if _, ok := editing_user_permissions.Get(userID); ok == true {
 		return deps.ControlChannel.EditMessage(cd.MessageID, controlChannel.Message{
 			ChatID: cd.ChatID,
@@ -101,21 +101,21 @@ func manage_user(h *handler.Handler, deps *dependies.Dependies, cd controlChanne
 
 	h.Registry.RegisterTemporaryCallback(handler.Callback{
 		Name: set_admin_role_name,
-		Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		Handler: func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			return set_admin_role(h, deps, cd, userID, cf)
 		},
 	}, handler.DefaultTTL)
 
 	h.Registry.RegisterTemporaryCallback(handler.Callback{
 		Name: set_default_role_name,
-		Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		Handler: func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			return set_default_role(h, deps, cd, userID, cf)
 		},
 	}, handler.DefaultTTL)
 
 	h.Registry.RegisterTemporaryCallback(handler.Callback{
 		Name: custom_role_name,
-		Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		Handler: func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			return custom_role(h, deps, cd, userID, cf)
 		},
 	}, handler.DefaultTTL)
@@ -152,7 +152,7 @@ func manage_user(h *handler.Handler, deps *dependies.Dependies, cd controlChanne
 	})
 }
 
-func set_admin_role(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, userID string, cf *handler.CallbackFunction) error {
+func set_admin_role(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, userID string, cf *handler.CallbackFunction) error {
 	if userID == deps.Settings.Get().General.MainUserID {
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: cd.ChatID,
@@ -186,7 +186,7 @@ func set_admin_role(h *handler.Handler, deps *dependies.Dependies, cd controlCha
 	})
 }
 
-func set_default_role(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, userID string, cf *handler.CallbackFunction) error {
+func set_default_role(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, userID string, cf *handler.CallbackFunction) error {
 	if userID == deps.Settings.Get().General.MainUserID {
 		return deps.ControlChannel.EditMessage(cd.MessageID, controlChannel.Message{
 			ChatID: cd.ChatID,
@@ -214,7 +214,7 @@ func set_default_role(h *handler.Handler, deps *dependies.Dependies, cd controlC
 	})
 }
 
-func custom_role(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, userID string, cf *handler.CallbackFunction) error {
+func custom_role(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, userID string, cf *handler.CallbackFunction) error {
 	if userID == deps.Settings.Get().General.MainUserID {
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: cd.ChatID,
@@ -250,7 +250,7 @@ func custom_role(h *handler.Handler, deps *dependies.Dependies, cd controlChanne
 	return change_module(h, deps, cd, userID, root_module, cf)
 }
 
-func select_module(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, userID string, m *handler.Module, flag bool, cf *handler.CallbackFunction) error {
+func select_module(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, userID string, m *handler.Module, flag bool, cf *handler.CallbackFunction) error {
 	if userID == deps.Settings.Get().General.MainUserID {
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: cd.ChatID,
@@ -293,7 +293,7 @@ func select_module(h *handler.Handler, deps *dependies.Dependies, cd controlChan
 	return change_module(h, deps, cd, userID, m, cf)
 }
 
-func select_function(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, userID string, name string, m *handler.Module, flag bool, cf *handler.CallbackFunction) error {
+func select_function(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, userID string, name string, m *handler.Module, flag bool, cf *handler.CallbackFunction) error {
 	if userID == deps.Settings.Get().General.MainUserID {
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: cd.ChatID,
@@ -355,7 +355,7 @@ func allow_parents(perms settings.Permissions, m *handler.Module) settings.Permi
 	return perms
 }
 
-func change_module(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, userID string, m *handler.Module, cf *handler.CallbackFunction) error {
+func change_module(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, userID string, m *handler.Module, cf *handler.CallbackFunction) error {
 	if userID == deps.Settings.Get().General.MainUserID {
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: cd.ChatID,
@@ -376,7 +376,7 @@ func change_module(h *handler.Handler, deps *dependies.Dependies, cd controlChan
 	select_module_preview := i18n.Tf("Users_module.Manage_function.CustomRole.Disabled", map[string]string{
 		"Name": "",
 	})
-	select_module_handler := func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+	select_module_handler := func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 		return select_module(h, deps, cd, userID, m, true, cf)
 	}
 
@@ -385,7 +385,7 @@ func change_module(h *handler.Handler, deps *dependies.Dependies, cd controlChan
 		select_module_preview = i18n.Tf("Users_module.Manage_function.CustomRole.Enabled", map[string]string{
 			"Name": "",
 		})
-		select_module_handler = func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		select_module_handler = func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			return select_module(h, deps, cd, userID, m, false, cf)
 		}
 	}
@@ -409,7 +409,7 @@ func change_module(h *handler.Handler, deps *dependies.Dependies, cd controlChan
 			"Name": i18n.T(md.Preview),
 		})
 
-		change_module_handler := func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		change_module_handler := func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			return change_module(h, deps, cd, userID, md, cf)
 		}
 
@@ -428,7 +428,7 @@ func change_module(h *handler.Handler, deps *dependies.Dependies, cd controlChan
 		select_function_preview := i18n.Tf("Users_module.Manage_function.CustomRole.Disabled", map[string]string{
 			"Name": i18n.T(cb.Preview),
 		})
-		select_function_handler := func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		select_function_handler := func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			return select_function(h, deps, cd, userID, cb.Name, m, true, cf)
 		}
 
@@ -437,7 +437,7 @@ func change_module(h *handler.Handler, deps *dependies.Dependies, cd controlChan
 			select_function_preview = i18n.Tf("Users_module.Manage_function.CustomRole.Enabled", map[string]string{
 				"Name": i18n.T(cb.Preview),
 			})
-			select_function_handler = func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+			select_function_handler = func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 				return select_function(h, deps, cd, userID, cb.Name, m, false, cf)
 			}
 		}
@@ -457,7 +457,7 @@ func change_module(h *handler.Handler, deps *dependies.Dependies, cd controlChan
 		select_function_preview := i18n.Tf("Users_module.Manage_function.CustomRole.Disabled", map[string]string{
 			"Name": i18n.T(df.Preview),
 		})
-		select_function_handler := func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		select_function_handler := func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			return select_function(h, deps, cd, userID, df.Name, m, true, cf)
 		}
 
@@ -466,7 +466,7 @@ func change_module(h *handler.Handler, deps *dependies.Dependies, cd controlChan
 			select_function_preview = i18n.Tf("Users_module.Manage_function.CustomRole.Enabled", map[string]string{
 				"Name": i18n.T(df.Preview),
 			})
-			select_function_handler = func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+			select_function_handler = func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 				return select_function(h, deps, cd, userID, df.Name, m, false, cf)
 			}
 		}
@@ -485,7 +485,7 @@ func change_module(h *handler.Handler, deps *dependies.Dependies, cd controlChan
 		back_btn_name := utils.BuildHashedCallbackData("manage_users", "bk", userID, m.Name)
 		h.Registry.RegisterTemporaryCallback(handler.Callback{
 			Name: back_btn_name,
-			Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+			Handler: func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 				return change_module(h, deps, cd, userID, m.Parent, cf)
 			},
 		}, handler.DefaultTTL)
@@ -499,7 +499,7 @@ func change_module(h *handler.Handler, deps *dependies.Dependies, cd controlChan
 
 	h.Registry.RegisterTemporaryCallback(handler.Callback{
 		Name: save_btn_name,
-		Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		Handler: func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			return save_custom_role(h, deps, cd, userID, cf)
 		},
 	}, handler.DefaultTTL)
@@ -508,7 +508,7 @@ func change_module(h *handler.Handler, deps *dependies.Dependies, cd controlChan
 
 	h.Registry.RegisterTemporaryCallback(handler.Callback{
 		Name: cancel_btn_name,
-		Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		Handler: func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			return cancel_custom_role(deps, cd, userID, cf)
 		},
 	}, handler.DefaultTTL)
@@ -532,7 +532,7 @@ func change_module(h *handler.Handler, deps *dependies.Dependies, cd controlChan
 	return deps.ControlChannel.EditMessage(cd.MessageID, msg)
 }
 
-func save_custom_role(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, userID string, cf *handler.CallbackFunction) error {
+func save_custom_role(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, userID string, cf *handler.CallbackFunction) error {
 	if userID == deps.Settings.Get().General.MainUserID {
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: cd.ChatID,
@@ -577,7 +577,7 @@ func save_custom_role(h *handler.Handler, deps *dependies.Dependies, cd controlC
 	})
 }
 
-func cancel_custom_role(deps *dependies.Dependies, cd controlChannel.CallbackData, userID string, cf *handler.CallbackFunction) error {
+func cancel_custom_role(deps *dependencies.Dependencies, cd controlChannel.CallbackData, userID string, cf *handler.CallbackFunction) error {
 	editing_user_permissions.Delete(userID)
 
 	return deps.ControlChannel.EditMessage(cd.MessageID, controlChannel.Message{

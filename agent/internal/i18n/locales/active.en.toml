@@ -127,3 +127,101 @@ To change language, use buttons below."""
 📌 HARDWARE
 {{.CPUInfo}}
 """
+
+"Devices_module.Preview" = "📱 Devices"
+"Devices_module.Description" = "Manage connected devices and peripherals.\n\nNote! Some devices may not work correctly on Linux OS."
+
+"Keyboard_module.Preview" = "⌨️ Keyboard"
+"Keyboard_module.Description" = "Module for controlling physical and virtual keyboard."
+
+"Keyboard_module.PressKey_function.Preview" = "Press keys"
+"Keyboard_module.PressKey_function.Documentation" = "Use <code>/presskey alt+shift</code> or <code>/presskey ctrl+c</code> to simulate key combinations."
+"Keyboard_module.PressKey_function.Success" = "✅ Key press executed: <code>{{.Keys}}</code>"
+
+"Keyboard_module.TypeText_function.Preview" = "Type text"
+"Keyboard_module.TypeText_function.Documentation" = "Use <code>/text Your text</code> to type text on the target machine."
+"Keyboard_module.TypeText_function.Success" = "✅ Text successfully entered: <code>{{.Text}}</code>"
+
+"Keyboard_module.BlockKeyboard_function.Preview" = "Block"
+"Keyboard_module.BlockKeyboard_function.Documentation" = "Use <code>/block 10</code> to temporarily block the keyboard (1 to 180 seconds)."
+"Keyboard_module.BlockKeyboard_function.InvalidDuration" = "❌ Specify a valid block duration in seconds (1 to 180)."
+"Keyboard_module.BlockKeyboard_function.Success" = "🔒 Keyboard blocked for {{.Seconds}} sec."
+"Keyboard_module.BlockKeyboard_function.Error" = "❌ Keyboard block error: {{.Error}}"
+"Keyboard_module.BlockKeyboard_function.Unblocked" = "🔓 Keyboard unblocked."
+
+"Mouse_module.Preview" = "🖱 Mouse"
+"Mouse_module.Description" = "Module for controlling cursor and mouse buttons."
+
+"Mouse_module.GetCoords_function.Preview" = "Get coordinates"
+"Mouse_module.GetCoords_function.Success" = "📍 Current cursor coordinates: X: <code>{{.X}}</code>, Y: <code>{{.Y}}</code>"
+
+"Mouse_module.MoveCursor_function.Preview" = "Move cursor"
+"Mouse_module.MoveCursor_function.Documentation" = "Use <code>/move 500 300</code> to move the cursor to X and Y coordinates."
+"Mouse_module.MoveCursor_function.Success" = "🎯 Cursor moved to coordinates: X: <code>{{.X}}</code>, Y: <code>{{.Y}}</code>"
+
+"Mouse_module.LeftClick_function.Preview" = "Left click"
+"Mouse_module.LeftClick_function.Success" = "🖱 Left mouse button clicked"
+
+"Mouse_module.RightClick_function.Preview" = "Right click"
+"Mouse_module.RightClick_function.Success" = "🖱 Right mouse button clicked"
+
+"Mouse_module.DoubleClick_function.Preview" = "Double click"
+"Mouse_module.DoubleClick_function.Success" = "🖱 Double mouse click performed"
+
+"Mouse_module.MouseDown_function.Preview" = "Hold LMB"
+"Mouse_module.MouseDown_function.Success" = "👇 Left mouse button held down"
+
+"Mouse_module.MouseUp_function.Preview" = "Release LMB"
+"Mouse_module.MouseUp_function.Success" = "👆 Left mouse button released"
+
+"Mouse_module.FreezeMouse_function.Preview" = "Freeze"
+"Mouse_module.FreezeMouse_function.Documentation" = "Use <code>/freeze 10</code> to freeze the mouse cursor (1 to 180 seconds)."
+"Mouse_module.FreezeMouse_function.InvalidDuration" = "❌ Specify a valid freeze duration in seconds (1 to 180)."
+"Mouse_module.FreezeMouse_function.Success" = "🧊 Mouse cursor frozen for {{.Seconds}} sec."
+"Mouse_module.FreezeMouse_function.Error" = "❌ Mouse cursor freeze error: {{.Error}}"
+"Mouse_module.FreezeMouse_function.Unblocked" = "🔓 Mouse cursor unfrozen."
+
+"Screen_module.Preview" = "🖥 Screen"
+"Screen_module.Description" = "Screen management and image capture."
+
+"Screen_module.GetResolution_function.Preview" = "Get resolution"
+"Screen_module.GetResolution_function.Success" = "📐 Screen resolution: <code>{{.Width}}x{{.Height}}</code>"
+
+"Screen_module.TakeScreenshot_function.Preview" = "Take screenshot"
+"Screen_module.TakeScreenshot_function.Success" = "📸 Screenshot successfully taken"
+
+"Microphone_module.Preview" = "🎙 Microphone"
+"Microphone_module.Description" = "Audio capture and recording from microphones."
+
+"Microphone_module.GetMicrophones_function.Preview" = "Get devices"
+"Microphone_module.GetMicrophones_function.Success" = "🎙 Available microphones:\n\n<code>{{.Devices}}</code>"
+"Microphone_module.GetMicrophones_function.NoDevices" = "❌ No available microphones found."
+
+"Microphone_module.RecordMicrophone_function.InvalidDeviceID" = "❌ Microphone with this index not found."
+"Microphone_module.RecordMicrophone_function.FinishedSending" = "✅ Audio recording complete. Sending file..."
+"Microphone_module.RecordMicrophone_function.Preview" = "Record audio"
+"Microphone_module.RecordMicrophone_function.Documentation" = "Use <code>/record_microphone 1 10</code> (where 1 is device ID, 10 is duration in seconds from 1 to 180)."
+"Microphone_module.RecordMicrophone_function.InvalidArgs" = "❌ Specify a valid device number and duration from 1 to 180 seconds."
+"Microphone_module.RecordMicrophone_function.Started" = "🎙 Recording from device {{.DeviceID}} started for {{.Seconds}} sec. The file will be sent upon completion."
+"Microphone_module.RecordMicrophone_function.Error" = "❌ Audio recording error: {{.Error}}"
+
+"Camera_module.Preview" = "📷 Camera"
+"Camera_module.Description" = "Webcam interaction module."
+
+"Camera_module.GetCameras_function.Preview" = "Get cameras list"
+"Camera_module.GetCameras_function.Success" = "📷 Available cameras:\n\n<code>{{.Devices}}</code>"
+"Camera_module.GetCameras_function.NoDevices" = "❌ No available cameras found."
+
+"Camera_module.TakePhoto_function.InvalidDeviceID" = "❌ Camera with this index not found."
+"Camera_module.TakePhoto_function.Preview" = "Take photo"
+"Camera_module.TakePhoto_function.Documentation" = "Use <code>/take_photo 1</code> (where 1 is device number from the list) to take a photo."
+"Camera_module.TakePhoto_function.InvalidArgs" = "❌ Specify a valid device number (ID)."
+"Camera_module.TakePhoto_function.Success" = "📸 Photo from device {{.DeviceID}} successfully taken. Sending file..."
+
+"Camera_module.RecordVideo_function.Preview" = "Record video"
+"Camera_module.RecordVideo_function.Documentation" = "Use <code>/record_video 1 10</code> (where 1 is camera number, 10 is duration in seconds from 1 to 180)."
+"Camera_module.RecordVideo_function.InvalidDuration" = "❌ Specify a valid recording duration in seconds (1 to 180)."
+"Camera_module.RecordVideo_function.InvalidDeviceID" = "❌ Camera with this index not found."
+"Camera_module.RecordVideo_function.Started" = "🎥 Video recording from camera {{.DeviceID}} started ({{.Seconds}} sec.)..."
+"Camera_module.RecordVideo_function.Error" = "❌ Video recording error: {{.Error}}"
+"Camera_module.RecordVideo_function.FinishedSending" = "✅ Video recording complete. Sending file..."

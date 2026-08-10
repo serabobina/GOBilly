@@ -1,7 +1,7 @@
 package users
 
 import (
-	"Billy/agent/internal/dependies"
+	"Billy/agent/internal/dependencies"
 	"Billy/agent/internal/i18n"
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules/utils"
@@ -42,7 +42,7 @@ var (
 	}
 )
 
-func add_function_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CommandData, df *handler.DocFunction) error {
+func add_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	userID := strings.TrimSpace(cd.Args)
 	_, err := strconv.Atoi(userID)
 	if err != nil {

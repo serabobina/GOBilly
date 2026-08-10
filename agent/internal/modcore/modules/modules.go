@@ -1,8 +1,7 @@
 package modules
 
-// Available modules
 import (
-	"Billy/agent/internal/dependies"
+	"Billy/agent/internal/dependencies"
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules/Main/menu"
 	"Billy/agent/internal/modcore/modules/Main/root"
@@ -10,13 +9,25 @@ import (
 	"Billy/agent/internal/modcore/modules/Main/settings/security"
 	"Billy/agent/internal/modcore/modules/Main/settings/security/logs"
 	"Billy/agent/internal/modcore/modules/Main/settings/security/users"
-	"Billy/agent/internal/modcore/modules/system"
+	"Billy/agent/internal/modcore/modules/Other/devices"
+	"Billy/agent/internal/modcore/modules/Other/devices/camera"
+	"Billy/agent/internal/modcore/modules/Other/devices/keyboard"
+	"Billy/agent/internal/modcore/modules/Other/devices/microphone"
+	"Billy/agent/internal/modcore/modules/Other/devices/mouse"
+	"Billy/agent/internal/modcore/modules/Other/devices/screen"
+	"Billy/agent/internal/modcore/modules/Other/system"
 	"Billy/domain/controlChannel"
 )
 
 func Init(h *handler.Handler) {
 	rootModule := root.GetModule()
 	menuModule := menu.GetModule()
+	devicesModule := devices.GetModule()
+	keyboardModule := keyboard.GetModule()
+	mouseModule := mouse.GetModule()
+	screenModule := screen.GetModule()
+	microphoneModule := microphone.GetModule()
+	cameraModule := camera.GetModule()
 	settingsModule := settings.GetModule()
 	securityModule := security.GetModule()
 	logsModule := logs.GetModule()
@@ -24,6 +35,12 @@ func Init(h *handler.Handler) {
 	systemModule := system.GetModule()
 
 	rootModule.AddChildModule(menuModule)
+	menuModule.AddChildModule(devicesModule)
+	devicesModule.AddChildModule(keyboardModule)
+	devicesModule.AddChildModule(mouseModule)
+	devicesModule.AddChildModule(screenModule)
+	devicesModule.AddChildModule(microphoneModule)
+	devicesModule.AddChildModule(cameraModule)
 	menuModule.AddChildModule(settingsModule)
 	settingsModule.AddChildModule(securityModule)
 	securityModule.AddChildModule(logsModule)
@@ -34,6 +51,12 @@ func Init(h *handler.Handler) {
 
 	h.Registry.RegisterModule(rootModule)
 	h.Registry.RegisterModule(menuModule)
+	h.Registry.RegisterModule(devicesModule)
+	h.Registry.RegisterModule(keyboardModule)
+	h.Registry.RegisterModule(mouseModule)
+	h.Registry.RegisterModule(screenModule)
+	h.Registry.RegisterModule(microphoneModule)
+	h.Registry.RegisterModule(cameraModule)
 	h.Registry.RegisterModule(settingsModule)
 	h.Registry.RegisterModule(securityModule)
 	h.Registry.RegisterModule(logsModule)
@@ -46,7 +69,7 @@ func Init(h *handler.Handler) {
 func InitIndependents(h *handler.Handler) {
 	closeFunc := &handler.CallbackFunction{
 		Name: "menu:close",
-		Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+		Handler: func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 			return deps.ControlChannel.DeleteMessage(cd.MessageID, cd.ChatID)
 		},
 	}

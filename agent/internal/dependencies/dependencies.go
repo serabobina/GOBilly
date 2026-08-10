@@ -1,4 +1,4 @@
-package dependies
+package dependencies
 
 import (
 	"Billy/agent/internal/config"
@@ -6,6 +6,7 @@ import (
 	"Billy/agent/internal/logger"
 	"Billy/domain/constants"
 	"Billy/domain/controlChannel"
+	"Billy/domain/devicesController"
 	"Billy/domain/settings"
 	"Billy/domain/storage"
 	"fmt"
@@ -15,15 +16,16 @@ import (
 	"path/filepath"
 )
 
-type Dependies struct {
-	Config         *config.Config
-	StorageLogger  *logger.StorageWriter
-	CloudStorage   storage.CloudStorage
-	Settings       *settings.Settings
-	ControlChannel controlChannel.ControlChannel
+type Dependencies struct {
+	Config            *config.Config
+	StorageLogger     *logger.StorageWriter
+	CloudStorage      storage.CloudStorage
+	Settings          *settings.Settings
+	ControlChannel    controlChannel.ControlChannel
+	DevicesController *devicesController.DevicesController
 }
 
-func NewDependies() (*Dependies, error) {
+func NewDependencies() (*Dependencies, error) {
 	Config, err := config.Load()
 	if err != nil {
 		return nil, err
@@ -41,7 +43,7 @@ func NewDependies() (*Dependies, error) {
 
 	ControlChannel := Config.ControlChannelFactory(Config.ControlChannelToken)
 
-	deps := &Dependies{
+	deps := &Dependencies{
 		Config:         Config,
 		CloudStorage:   CloudStorage,
 		StorageLogger:  StorageLogger,
@@ -66,9 +68,11 @@ func NewDependies() (*Dependies, error) {
 
 	i18n.SetLanguage(s.General.Language)
 
+	deps.DevicesController = devicesController.NewDevicesController()
+
 	return deps, nil
 }
 
-func (d *Dependies) Close() error {
+func (d *Dependencies) Close() error {
 	return d.StorageLogger.Close()
 }

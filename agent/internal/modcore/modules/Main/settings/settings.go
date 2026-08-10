@@ -1,7 +1,7 @@
 package settings
 
 import (
-	"Billy/agent/internal/dependies"
+	"Billy/agent/internal/dependencies"
 	"Billy/agent/internal/i18n"
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules/utils"
@@ -29,7 +29,7 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func language_function_callback_handler(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func language_function_callback_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	var buttons []controlChannel.Button
 	_, current := i18n.GetCurrent()
 
@@ -42,7 +42,7 @@ func language_function_callback_handler(h *handler.Handler, deps *dependies.Depe
 
 		h.Registry.RegisterCallback(handler.Callback{
 			Name: name,
-			Handler: func(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+			Handler: func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 				return language_changer(h, deps, cd, t, cf)
 			},
 		})
@@ -73,7 +73,7 @@ func language_function_callback_handler(h *handler.Handler, deps *dependies.Depe
 	return deps.ControlChannel.SendMessage(msg)
 }
 
-func language_changer(h *handler.Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, tag string, cf *handler.CallbackFunction) error {
+func language_changer(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, tag string, cf *handler.CallbackFunction) error {
 	if _, exists := i18n.GetAvailable()[tag]; !exists {
 		return fmt.Errorf("language %s not found", tag)
 	}

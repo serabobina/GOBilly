@@ -1,13 +1,13 @@
 package handler
 
 import (
-	"Billy/agent/internal/dependies"
+	"Billy/agent/internal/dependencies"
 	"Billy/agent/internal/i18n"
 	"Billy/domain/controlChannel"
 	"fmt"
 )
 
-func ModuleSample(h *Handler, deps *dependies.Dependies, i InvokeData, m *Module) error {
+func ModuleSample(h *Handler, deps *dependencies.Dependencies, i InvokeData, m *Module) error {
 	module_buttons := []controlChannel.Button{}
 
 	for _, md := range m.Modules {
@@ -60,7 +60,7 @@ func ModuleSample(h *Handler, deps *dependies.Dependies, i InvokeData, m *Module
 	}
 }
 
-func DocFunctionSample(h *Handler, deps *dependies.Dependies, i InvokeData, df *DocFunction) error {
+func DocFunctionSample(h *Handler, deps *dependencies.Dependencies, i InvokeData, df *DocFunction) error {
 	var buttons []controlChannel.Button
 
 	buttons = append(buttons, controlChannel.Button{
@@ -78,7 +78,7 @@ func DocFunctionSample(h *Handler, deps *dependies.Dependies, i InvokeData, df *
 
 }
 
-func CallbackFunctionSample(h *Handler, deps *dependies.Dependies, cd controlChannel.CallbackData, cf *CallbackFunction) error {
+func CallbackFunctionSample(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *CallbackFunction) error {
 	return cf.Handler(h, deps, cd, cf)
 
 }

@@ -1,7 +1,7 @@
 package handler
 
 import (
-	"Billy/agent/internal/dependies"
+	"Billy/agent/internal/dependencies"
 	"Billy/domain/controlChannel"
 	"sync"
 	"time"
@@ -98,7 +98,7 @@ func (r *Registry) RegisterModule(m *Module) {
 
 	r.RegisterCallback(Callback{
 		Name: m.BackName,
-		Handler: func(h *Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		Handler: func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			i := InvokeDataFromCallback(cd)
 			return ModuleSample(h, deps, i, m)
 		},
@@ -106,7 +106,7 @@ func (r *Registry) RegisterModule(m *Module) {
 
 	r.RegisterCallback(Callback{
 		Name: m.Name,
-		Handler: func(h *Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		Handler: func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			i := InvokeDataFromCallback(cd)
 			return ModuleSample(h, deps, i, m)
 		},
@@ -116,7 +116,7 @@ func (r *Registry) RegisterModule(m *Module) {
 		ccd := Command{
 			Name:    m.Name,
 			Command: m.Command,
-			Handler: func(h *Handler, deps *dependies.Dependies, cd controlChannel.CommandData) error {
+			Handler: func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData) error {
 				i := InvokeDataFromMessage(cd)
 				return ModuleSample(h, deps, i, m)
 			},
@@ -137,14 +137,14 @@ func (r *Registry) RegisterDocFunction(df *DocFunction) {
 	c := Command{
 		Name:    df.Name,
 		Command: df.Command,
-		Handler: func(h *Handler, deps *dependies.Dependies, cd controlChannel.CommandData) error {
+		Handler: func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData) error {
 			return df.Handler(h, deps, cd, df)
 		},
 	}
 	r.RegisterCommand(c)
 	ck := Callback{
 		Name: df.Name,
-		Handler: func(h *Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		Handler: func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			i := InvokeDataFromCallback(cd)
 			return DocFunctionSample(h, deps, i, df)
 		},
@@ -155,7 +155,7 @@ func (r *Registry) RegisterDocFunction(df *DocFunction) {
 func (r *Registry) RegisterCallbackFunction(cf *CallbackFunction) {
 	c := Callback{
 		Name: cf.Name,
-		Handler: func(h *Handler, deps *dependies.Dependies, cd controlChannel.CallbackData) error {
+		Handler: func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			return CallbackFunctionSample(h, deps, cd, cf)
 		},
 	}

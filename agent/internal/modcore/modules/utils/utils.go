@@ -1,9 +1,8 @@
 package utils
 
 import (
-	"Billy/agent/internal/dependies"
+	"Billy/agent/internal/dependencies"
 	"Billy/agent/internal/i18n"
-	"Billy/agent/internal/modcore/handler"
 	"Billy/domain/controlChannel"
 	"crypto/sha256"
 	"encoding/hex"
@@ -14,13 +13,13 @@ import (
 const maxTelegramCallbackLength = 64
 
 type Processing struct {
-	deps     *dependies.Dependies
+	deps     *dependencies.Dependencies
 	msdID    string
 	isActive bool
 	chatID   string
 }
 
-func NewProcessing(deps *dependies.Dependies, chatID string) *Processing {
+func NewProcessing(deps *dependencies.Dependencies, chatID string) *Processing {
 	return &Processing{
 		deps:   deps,
 		chatID: chatID,
@@ -69,13 +68,23 @@ func GetDefaultKeyboard(backName string) *controlChannel.ReplyMarkup {
 	return markup
 }
 
-func CreateCloseButton(h *handler.Handler, deps *dependies.Dependies, msgID string, chatID string) controlChannel.Button {
+func CreateCloseButton() controlChannel.Button {
 	close_btn_name := "menu:close"
 
 	return controlChannel.Button{
 		Name:    close_btn_name,
 		Preview: i18n.T("Common.Close"),
 	}
+}
+
+func GetCloseKeyboard() *controlChannel.ReplyMarkup {
+	markup := &controlChannel.ReplyMarkup{
+		Buttons: []controlChannel.Button{
+			CreateCloseButton(),
+		},
+	}
+
+	return markup
 }
 
 func BuildHashedCallbackData(permission string, args ...any) string {

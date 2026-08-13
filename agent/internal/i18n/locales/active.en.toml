@@ -23,6 +23,15 @@
 "Menu_module.Description" = "List all modules."
 
 "Menu_module.About_function.Preview" = "About"
+"Menu_module.About_function.Message" = """
+<b>Billy RAT Project</b> 
+
+Version: 0.1 (Beta)
+Written in: Go (Golang)
+Project page: https://github.com/serabobina/GOBilly
+
+Developed for educational and authorized testing purposes.
+"""
 
 "Settings_module.Preview" = "⚙️ Settings"
 "Settings_module.Description" = "Settings of the RAT."

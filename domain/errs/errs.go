@@ -27,4 +27,6 @@ var (
 	ErrModcoreActionIsFrobidden = errors.New("action is forbidden")
 
 	ErrMITREPersistenceAllMethodsFailed = errors.New("all methods failed")
+
+	ErrDeviceControllerFFmpegNotFound = errors.New("ffmpeg not found")
 )

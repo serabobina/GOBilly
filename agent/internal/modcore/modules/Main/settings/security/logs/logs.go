@@ -6,6 +6,7 @@ import (
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules/utils"
 	"Billy/domain/controlChannel"
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -27,7 +28,7 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func getlogs_function_callback_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func getlogs_function_callback_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	markup := controlChannel.ReplyMarkup{}
 
 	logs_list, err := deps.StorageLogger.GetLogsList()
@@ -47,8 +48,8 @@ func getlogs_function_callback_handler(h *handler.Handler, deps *dependencies.De
 
 		h.Registry.RegisterTemporaryCallback(handler.Callback{
 			Name: name,
-			Handler: func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
-				return logger_printer(h, deps, cd, f)
+			Handler: func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
+				return logger_printer(ctx, h, deps, cd, f)
 			},
 		}, handler.DefaultTTL)
 
@@ -89,7 +90,7 @@ func parseLogDateTime(filename string) (string, error) {
 	return dateTime, nil
 }
 
-func logger_printer(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, fileName string) error {
+func logger_printer(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, fileName string) error {
 	logData, err := deps.StorageLogger.GetLogContent(fileName)
 
 	if err != nil {

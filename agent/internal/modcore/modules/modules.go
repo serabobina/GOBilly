@@ -17,6 +17,7 @@ import (
 	"Billy/agent/internal/modcore/modules/Other/devices/screen"
 	"Billy/agent/internal/modcore/modules/Other/system"
 	"Billy/domain/controlChannel"
+	"context"
 )
 
 func Init(h *handler.Handler) {
@@ -69,7 +70,7 @@ func Init(h *handler.Handler) {
 func InitIndependents(h *handler.Handler) {
 	closeFunc := &handler.CallbackFunction{
 		Name: "menu:close",
-		Handler: func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+		Handler: func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 			return deps.ControlChannel.DeleteMessage(cd.MessageID, cd.ChatID)
 		},
 	}

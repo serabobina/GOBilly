@@ -6,6 +6,7 @@ import (
 	"Billy/agent/internal/i18n"
 	"Billy/agent/internal/modcore/handler"
 	"Billy/domain/controlChannel"
+	"context"
 	"os"
 	"time"
 )
@@ -27,7 +28,7 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func selfDelete_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
+func selfDelete_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	m := controlChannel.Message{
 		ChatID: cd.ChatID,
 		Text:   i18n.T("Security_module.SelfDelete_function.ByeBye"),

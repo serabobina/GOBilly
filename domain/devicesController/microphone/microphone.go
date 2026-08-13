@@ -1,5 +1,7 @@
 package microphone
 
+import "context"
+
 type MicrophoneDevice struct {
 	ID          int
 	Name        string
@@ -7,8 +9,9 @@ type MicrophoneDevice struct {
 }
 
 type MicrophoneController interface {
+	InstallFFmpeg() error
 	GetDevices() ([]MicrophoneDevice, error)
-	Record(deviceID int, durationSec int) ([]byte, error)
+	Record(ctx context.Context, deviceID int, durationSec int) ([]byte, error)
 }
 
 func New() MicrophoneController {

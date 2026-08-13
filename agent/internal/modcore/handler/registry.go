@@ -3,6 +3,7 @@ package handler
 import (
 	"Billy/agent/internal/dependencies"
 	"Billy/domain/controlChannel"
+	"context"
 	"sync"
 	"time"
 )
@@ -21,16 +22,18 @@ type CallbackEntry struct {
 }
 
 type Registry struct {
-	mu         sync.RWMutex
-	callbacks  map[string]CallbackEntry
-	commands   map[string]Command
-	RootModule *Module
+	mu           sync.RWMutex
+	callbacks    map[string]CallbackEntry
+	commands     map[string]Command
+	textCaptures map[string]TextHandler
+	RootModule   *Module
 }
 
 func NewRegistry() *Registry {
 	r := &Registry{
-		callbacks: make(map[string]CallbackEntry),
-		commands:  make(map[string]Command),
+		callbacks:    make(map[string]CallbackEntry),
+		commands:     make(map[string]Command),
+		textCaptures: make(map[string]TextHandler),
 	}
 	go r.startGC()
 	return r
@@ -98,17 +101,17 @@ func (r *Registry) RegisterModule(m *Module) {
 
 	r.RegisterCallback(Callback{
 		Name: m.BackName,
-		Handler: func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
+		Handler: func(ctx context.Context, h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			i := InvokeDataFromCallback(cd)
-			return ModuleSample(h, deps, i, m)
+			return ModuleSample(ctx, h, deps, i, m)
 		},
 	})
 
 	r.RegisterCallback(Callback{
 		Name: m.Name,
-		Handler: func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
+		Handler: func(ctx context.Context, h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			i := InvokeDataFromCallback(cd)
-			return ModuleSample(h, deps, i, m)
+			return ModuleSample(ctx, h, deps, i, m)
 		},
 	})
 
@@ -116,9 +119,9 @@ func (r *Registry) RegisterModule(m *Module) {
 		ccd := Command{
 			Name:    m.Name,
 			Command: m.Command,
-			Handler: func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData) error {
+			Handler: func(ctx context.Context, h *Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData) error {
 				i := InvokeDataFromMessage(cd)
-				return ModuleSample(h, deps, i, m)
+				return ModuleSample(ctx, h, deps, i, m)
 			},
 		}
 		r.RegisterCommand(ccd)
@@ -137,16 +140,16 @@ func (r *Registry) RegisterDocFunction(df *DocFunction) {
 	c := Command{
 		Name:    df.Name,
 		Command: df.Command,
-		Handler: func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData) error {
-			return df.Handler(h, deps, cd, df)
+		Handler: func(ctx context.Context, h *Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData) error {
+			return df.Handler(ctx, h, deps, cd, df)
 		},
 	}
 	r.RegisterCommand(c)
 	ck := Callback{
 		Name: df.Name,
-		Handler: func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
+		Handler: func(ctx context.Context, h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
 			i := InvokeDataFromCallback(cd)
-			return DocFunctionSample(h, deps, i, df)
+			return DocFunctionSample(ctx, h, deps, i, df)
 		},
 	}
 	r.RegisterCallback(ck)
@@ -155,9 +158,28 @@ func (r *Registry) RegisterDocFunction(df *DocFunction) {
 func (r *Registry) RegisterCallbackFunction(cf *CallbackFunction) {
 	c := Callback{
 		Name: cf.Name,
-		Handler: func(h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
-			return CallbackFunctionSample(h, deps, cd, cf)
+		Handler: func(ctx context.Context, h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
+			return CallbackFunctionSample(ctx, h, deps, cd, cf)
 		},
 	}
 	r.RegisterCallback(c)
+}
+
+func (r *Registry) StartTextCapture(chatID string, handler TextHandler) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.textCaptures[chatID] = handler
+}
+
+func (r *Registry) StopTextCapture(chatID string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.textCaptures, chatID)
+}
+
+func (r *Registry) GetTextCapture(chatID string) (TextHandler, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	handler, exists := r.textCaptures[chatID]
+	return handler, exists
 }

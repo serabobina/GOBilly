@@ -7,6 +7,7 @@ import (
 	"Billy/agent/internal/modcore/modules/utils"
 	"Billy/domain/controlChannel"
 	"Billy/domain/settings"
+	"context"
 	"strconv"
 	"strings"
 	"sync"
@@ -42,7 +43,7 @@ var (
 	}
 )
 
-func add_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
+func add_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	userID := strings.TrimSpace(cd.Args)
 	_, err := strconv.Atoi(userID)
 	if err != nil {

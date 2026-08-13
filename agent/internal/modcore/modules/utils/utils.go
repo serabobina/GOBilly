@@ -3,11 +3,13 @@ package utils
 import (
 	"Billy/agent/internal/dependencies"
 	"Billy/agent/internal/i18n"
+	"Billy/agent/internal/modcore/handler"
 	"Billy/domain/controlChannel"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"strings"
+	"time"
 )
 
 const maxTelegramCallbackLength = 64
@@ -115,4 +117,48 @@ func BuildHashedCallbackData(permission string, args ...any) string {
 	}
 
 	return prefix + trimmedHash
+}
+
+func Install_ffmpeg(deps *dependencies.Dependencies, ChatID string) error {
+	msg, err := deps.ControlChannel.SendMessageWithResult(controlChannel.Message{
+		ChatID: ChatID,
+		Text:   i18n.T("Devices_module.InstallFFmpeg_function.Started"),
+	})
+	if err != nil {
+		return err
+	}
+	defer deps.ControlChannel.DeleteMessage(msg.MessageID, ChatID)
+
+	if err := deps.DevicesController.Camera.InstallFFmpeg(); err != nil {
+		return err
+	}
+
+	deps.ControlChannel.EditMessage(msg.MessageID, controlChannel.Message{
+		ChatID: ChatID,
+		Text:   i18n.T("Devices_module.InstallFFmpeg_function.Success"),
+	})
+	time.Sleep(1 * time.Second)
+	return nil
+}
+
+func Start_capturing(h *handler.Handler, deps *dependencies.Dependencies, ChatID string, preview string, th handler.TextHandler) error {
+	if _, exists := h.Registry.GetTextCapture(ChatID); exists {
+		return deps.ControlChannel.SendMessage(controlChannel.Message{
+			ChatID: ChatID,
+			Text:   i18n.T("Handler.CapturingHasAlreadyBeenStarted"),
+		})
+	}
+
+	if err := deps.ControlChannel.SendMessage(controlChannel.Message{
+		ChatID: ChatID,
+		Text: i18n.Tf("Handler.Capture.Started", map[string]string{
+			"Preview": preview,
+		}),
+	}); err != nil {
+		return err
+	}
+
+	h.Registry.StartTextCapture(ChatID, th)
+
+	return nil
 }

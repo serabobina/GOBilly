@@ -7,9 +7,11 @@ import (
 
 type CallbackDataChan chan CallbackData
 type CommandDataChan chan CommandData
+type TextDataChan chan TextData
 
 type ReplyMarkup struct {
 	Buttons []Button
+	Rows    [][]Button
 }
 
 type Button struct {
@@ -28,6 +30,13 @@ type MessageResult struct {
 	MessageID string
 }
 
+type TextData struct {
+	Text      string
+	ChatID    string
+	MessageID string
+	FromUser  string
+}
+
 type CallbackData struct {
 	Name      string
 	ChatID    string
@@ -41,6 +50,7 @@ type CommandData struct {
 	ChatID    string
 	MessageID string
 	FromUser  string
+	Raw       string
 }
 
 type MediaMessage struct {
@@ -69,7 +79,7 @@ type ControlChannel interface {
 
 	SendPhoto(msg MediaMessage) error
 
-	Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan) error
+	Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan, textDataChan TextDataChan) error
 
 	Stop() error
 }

@@ -3,7 +3,12 @@
 package microphone
 
 import (
+	"Billy/domain/constants"
+	"Billy/domain/errs"
+	"context"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"strconv"
@@ -17,6 +22,39 @@ type windowsMicrophone struct{}
 
 func newMicrophoneController() MicrophoneController {
 	return &windowsMicrophone{}
+}
+
+func getFFmpegPath() (string, error) {
+	if path, err := exec.LookPath("ffmpeg"); err == nil {
+		return path, nil
+	}
+	if _, err := os.Stat(constants.FFmpegPath_Windows); err == nil {
+		return constants.FFmpegPath_Windows, nil
+	}
+
+	return "", errs.ErrDeviceControllerFFmpegNotFound
+}
+
+func (m *windowsMicrophone) InstallFFmpeg() error {
+	os.MkdirAll(constants.FFmpegDir_Windows, 0755)
+
+	resp, err := http.Get(constants.FFmpegURL_Windows)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	out, err := os.Create(constants.FFmpegPath_Windows)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	if _, err := io.Copy(out, resp.Body); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (m *windowsMicrophone) GetDevices() ([]MicrophoneDevice, error) {
@@ -35,42 +73,41 @@ $devices | ForEach-Object { $_.DeviceID + "|||" + $_.Name }
 	var devices []MicrophoneDevice
 	lines := strings.Split(string(output), "\n")
 
-	for i, line := range lines {
+	for _, line := range lines {
 		if line == "" {
 			continue
 		}
 		parts := strings.Split(line, "|||")
 		if len(parts) >= 2 {
 			devices = append(devices, MicrophoneDevice{
-				ID:   i,
+				ID:   len(devices),
 				Name: strings.TrimSpace(parts[1]),
 			})
 		}
 	}
 
 	if len(devices) == 0 {
-		devices = append(devices, MicrophoneDevice{ID: 0, Name: "Default Microphone"})
+		return nil, fmt.Errorf("no microphone devices found")
 	}
 
 	return devices, nil
 }
 
-func (m *windowsMicrophone) Record(deviceID int, durationSec int) ([]byte, error) {
+func (m *windowsMicrophone) Record(ctx context.Context, deviceID int, durationSec int) ([]byte, error) {
+	devices, err := m.GetDevices()
+	if err != nil || len(devices) <= deviceID {
+		return nil, fmt.Errorf("invalid device id")
+	}
+
+	bin, err := getFFmpegPath()
+	if err != nil {
+		return nil, err
+	}
+
 	tmpFile := os.TempDir() + "\\mic_recording_" + strconv.FormatInt(time.Now().UnixNano(), 10) + ".wav"
 	defer os.Remove(tmpFile)
 
-	script := fmt.Sprintf(`
-Add-Type -AssemblyName System.Windows.Forms
-$script:recorder = New-Object -ComObject "Audio.AudioRecorder"
-$script:recorder.FileName = '%s'
-$script:recorder.Format = "WAV"
-$script:recorder.Start()
-Start-Sleep -Seconds %d
-$script:recorder.Stop()
-$script:recorder = $null
-`, tmpFile, durationSec)
-
-	cmd := exec.Command("powershell", "-Command", script)
+	cmd := exec.CommandContext(ctx, bin, "-y", "-f", "dshow", "-i", `audio=`+devices[deviceID].Name, "-t", strconv.Itoa(durationSec), tmpFile)
 	cmd.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
 
 	if err := cmd.Run(); err != nil {

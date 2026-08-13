@@ -6,6 +6,7 @@ import (
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules/utils"
 	"Billy/domain/controlChannel"
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -27,15 +28,21 @@ func GetModule() *handler.Module {
 		Preview: "System_module.GetSystemInfo_function.Preview",
 		Handler: getSystemInfo_function_callback_handler,
 	}
+	shellFunc := &handler.CallbackFunction{
+		Name:    "shell",
+		Preview: "System_module.Shell_function.Preview",
+		Handler: shell_function_callback_handler,
+	}
 	m.AddCallbackFunction(getSystemInfoFunc)
+	m.AddCallbackFunction(shellFunc)
 	return m
 }
 
-func getSystemInfo_function_callback_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func getSystemInfo_function_callback_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 
 	return deps.ControlChannel.EditMessage(cd.MessageID, controlChannel.Message{
 		ChatID:      cd.ChatID,
-		Text:        i18n.Tf("System_module.Sysinfo.Message", getSystemInfoData()),
+		Text:        i18n.Tf("System_module.GetSystemInfo_function.Message", getSystemInfoData()),
 		ReplyMarkup: utils.GetDefaultKeyboard(cf.Parent.BackName),
 	},
 	)
@@ -488,4 +495,29 @@ func getCPUInfo() string {
 		result.WriteString("N/A\n")
 	}
 	return result.String()
+}
+
+func shell_function_callback_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+	if err := deps.ControlChannel.EditMessage(cd.MessageID, controlChannel.Message{
+		ChatID:      cd.ChatID,
+		Text:        i18n.T("System_module.Shell_function.Message"),
+		ReplyMarkup: utils.GetDefaultKeyboard(cf.Parent.BackName),
+	}); err != nil {
+		return err
+	}
+	return utils.Start_capturing(h, deps, cd.ChatID, i18n.T(cf.Preview), shell_commands_handlerfunc)
+}
+
+func shell_commands_handlerfunc(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, td controlChannel.TextData) error {
+	res, err := deps.DevicesController.Shell.Execute(ctx, td.Text)
+
+	text := res
+	if err != nil {
+		text = fmt.Sprintf("%s: %s", err.Error(), res)
+	}
+	return deps.ControlChannel.SendMessage(controlChannel.Message{
+		ChatID:      td.ChatID,
+		Text:        text,
+		WithoutHTML: true,
+	})
 }

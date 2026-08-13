@@ -6,6 +6,7 @@ import (
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules/utils"
 	"Billy/domain/controlChannel"
+	"context"
 	"fmt"
 	"strconv"
 	"strings"
@@ -83,7 +84,7 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func getCoords_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func getCoords_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	x, y, err := deps.DevicesController.Mouse.GetPosition()
 	if err != nil {
 		return err
@@ -99,7 +100,7 @@ func getCoords_function_handler(h *handler.Handler, deps *dependencies.Dependenc
 	})
 }
 
-func moveCursor_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
+func moveCursor_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	args := strings.Fields(strings.TrimSpace(cd.Args))
 	if len(args) < 2 {
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
@@ -139,7 +140,7 @@ func moveCursor_function_handler(h *handler.Handler, deps *dependencies.Dependen
 	})
 }
 
-func leftClick_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func leftClick_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	err := deps.DevicesController.Mouse.Click("left")
 	if err != nil {
 		return err
@@ -152,7 +153,7 @@ func leftClick_function_handler(h *handler.Handler, deps *dependencies.Dependenc
 	})
 }
 
-func rightClick_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func rightClick_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	err := deps.DevicesController.Mouse.Click("right")
 	if err != nil {
 		return err
@@ -165,7 +166,7 @@ func rightClick_function_handler(h *handler.Handler, deps *dependencies.Dependen
 	})
 }
 
-func doubleClick_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func doubleClick_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	err := deps.DevicesController.Mouse.DoubleClick()
 	if err != nil {
 		return err
@@ -178,7 +179,7 @@ func doubleClick_function_handler(h *handler.Handler, deps *dependencies.Depende
 	})
 }
 
-func mouseDown_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func mouseDown_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	err := deps.DevicesController.Mouse.PressDown()
 	if err != nil {
 		return err
@@ -191,7 +192,7 @@ func mouseDown_function_handler(h *handler.Handler, deps *dependencies.Dependenc
 	})
 }
 
-func mouseUp_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func mouseUp_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	err := deps.DevicesController.Mouse.ReleaseUp()
 	if err != nil {
 		return err
@@ -204,7 +205,7 @@ func mouseUp_function_handler(h *handler.Handler, deps *dependencies.Dependencie
 	})
 }
 
-func freezeMouse_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
+func freezeMouse_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	secondsStr := strings.TrimSpace(cd.Args)
 	seconds, err := strconv.Atoi(secondsStr)
 

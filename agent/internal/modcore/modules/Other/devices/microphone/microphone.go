@@ -6,9 +6,12 @@ import (
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules/utils"
 	"Billy/domain/controlChannel"
+	"Billy/domain/errs"
+	"context"
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 func GetModule() *handler.Module {
@@ -38,7 +41,7 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func getMicrophones_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func getMicrophones_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	devices, err := deps.DevicesController.Microphone.GetDevices()
 	if err != nil {
 		return err
@@ -66,7 +69,7 @@ func getMicrophones_function_handler(h *handler.Handler, deps *dependencies.Depe
 	})
 }
 
-func recordMicrophone_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
+func recordMicrophone_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	args := strings.Fields(strings.TrimSpace(cd.Args))
 	if len(args) < 2 {
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
@@ -107,7 +110,7 @@ func recordMicrophone_function_handler(h *handler.Handler, deps *dependencies.De
 	msg, err := deps.ControlChannel.SendMessageWithResult(controlChannel.Message{
 		ChatID: cd.ChatID,
 		Text: i18n.Tf("Microphone_module.RecordMicrophone_function.Started", map[string]string{
-			"DeviceID": fmt.Sprintf("%d", deviceID),
+			"DeviceID": fmt.Sprintf("%d", deviceID+1),
 			"Seconds":  fmt.Sprintf("%d", seconds),
 		}),
 	})
@@ -116,22 +119,51 @@ func recordMicrophone_function_handler(h *handler.Handler, deps *dependencies.De
 	}
 
 	go func(devID, durationSec int, msgID string) {
-		audio, err := deps.DevicesController.Microphone.Record(devID, durationSec)
+		hardwareTimeout := time.Duration(durationSec+10) * time.Second
+		bgCtx, cancel := context.WithTimeout(context.Background(), hardwareTimeout)
+		defer cancel()
+
+		audio, err := deps.DevicesController.Microphone.Record(bgCtx, devID, durationSec)
+
 		if err != nil {
-			deps.ControlChannel.EditMessage(msgID, controlChannel.Message{
-				ChatID: cd.ChatID,
-				Text: i18n.Tf("Microphone_module.RecordMicrophone_function.Error", map[string]string{
-					"Error": err.Error(),
-				}),
-				ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
-			})
-			return
+			switch err {
+			case errs.ErrDeviceControllerFFmpegNotFound:
+				if installErr := utils.Install_ffmpeg(deps, cd.ChatID); installErr != nil {
+					deps.ControlChannel.EditMessage(msgID, controlChannel.Message{
+						ChatID: cd.ChatID,
+						Text: i18n.Tf("Devices_module.InstallFFmpeg_function.Error", map[string]string{
+							"Error": installErr.Error(),
+						}),
+						ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
+					})
+					return
+				}
+				audio, err = deps.DevicesController.Microphone.Record(ctx, devID, durationSec)
+				if err != nil {
+					deps.ControlChannel.EditMessage(msgID, controlChannel.Message{
+						ChatID: cd.ChatID,
+						Text: i18n.Tf("Microphone_module.RecordMicrophone_function.Error", map[string]string{
+							"Error": err.Error(),
+						}),
+						ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
+					})
+					return
+				}
+			default:
+				deps.ControlChannel.EditMessage(msgID, controlChannel.Message{
+					ChatID: cd.ChatID,
+					Text: i18n.Tf("Microphone_module.RecordMicrophone_function.Error", map[string]string{
+						"Error": err.Error(),
+					}),
+					ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
+				})
+				return
+			}
 		}
 
 		deps.ControlChannel.EditMessage(msgID, controlChannel.Message{
-			ChatID:      cd.ChatID,
-			Text:        i18n.T("Microphone_module.RecordMicrophone_function.FinishedSending"),
-			ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
+			ChatID: cd.ChatID,
+			Text:   i18n.T("Microphone_module.RecordMicrophone_function.FinishedSending"),
 		})
 
 		defer deps.ControlChannel.DeleteMessage(msgID, cd.ChatID)

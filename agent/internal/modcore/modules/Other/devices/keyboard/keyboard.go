@@ -6,6 +6,7 @@ import (
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules/utils"
 	"Billy/domain/controlChannel"
+	"context"
 	"fmt"
 	"strconv"
 	"strings"
@@ -50,7 +51,7 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func pressKey_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
+func pressKey_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	keys := strings.TrimSpace(cd.Args)
 	if keys == "" {
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
@@ -76,7 +77,7 @@ func pressKey_function_handler(h *handler.Handler, deps *dependencies.Dependenci
 	})
 }
 
-func typeText_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
+func typeText_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	text := cd.Args
 	if strings.TrimSpace(text) == "" {
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
@@ -102,7 +103,7 @@ func typeText_function_handler(h *handler.Handler, deps *dependencies.Dependenci
 	})
 }
 
-func blockKeyboard_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
+func blockKeyboard_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	secondsStr := strings.TrimSpace(cd.Args)
 	seconds, err := strconv.Atoi(secondsStr)
 

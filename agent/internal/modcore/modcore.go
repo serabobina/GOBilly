@@ -15,6 +15,7 @@ type ModCore struct {
 	handler          *handler.Handler
 	callbackDataChan controlChannel.CallbackDataChan
 	commandDataChan  controlChannel.CommandDataChan
+	textDataChan     controlChannel.TextDataChan
 }
 
 func New(deps *dependencies.Dependencies) *ModCore {
@@ -26,6 +27,7 @@ func New(deps *dependencies.Dependencies) *ModCore {
 		handler:          h,
 		callbackDataChan: make(controlChannel.CallbackDataChan, 10),
 		commandDataChan:  make(controlChannel.CommandDataChan, 10),
+		textDataChan:     make(controlChannel.TextDataChan, 10),
 	}
 }
 
@@ -33,11 +35,11 @@ func (m *ModCore) Start(ctx context.Context) error {
 	g, gCtx := errgroup.WithContext(ctx)
 
 	g.Go(func() error {
-		return m.handler.Run(m.deps, gCtx, m.callbackDataChan, m.commandDataChan)
+		return m.handler.Run(m.deps, gCtx, m.callbackDataChan, m.commandDataChan, m.textDataChan)
 	})
 
 	g.Go(func() error {
-		return m.deps.ControlChannel.Run(gCtx, m.callbackDataChan, m.commandDataChan)
+		return m.deps.ControlChannel.Run(gCtx, m.callbackDataChan, m.commandDataChan, m.textDataChan)
 	})
 
 	if err := g.Wait(); err != nil {

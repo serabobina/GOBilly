@@ -3,7 +3,10 @@
 package screen
 
 import (
-	"fmt"
+	"Billy/domain/constants"
+	"Billy/domain/errs"
+	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"strconv"
@@ -23,6 +26,39 @@ func newScreenController() ScreenController {
 	return &windowsScreen{}
 }
 
+func getFFmpegPath() (string, error) {
+	if path, err := exec.LookPath("ffmpeg"); err == nil {
+		return path, nil
+	}
+	if _, err := os.Stat(constants.FFmpegPath_Windows); err == nil {
+		return constants.FFmpegPath_Windows, nil
+	}
+
+	return "", errs.ErrDeviceControllerFFmpegNotFound
+}
+
+func (s *windowsScreen) InstallFFmpeg() error {
+	os.MkdirAll(constants.FFmpegDir_Windows, 0755)
+
+	resp, err := http.Get(constants.FFmpegURL_Windows)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	out, err := os.Create(constants.FFmpegPath_Windows)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	if _, err := io.Copy(out, resp.Body); err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func (s *windowsScreen) GetResolution() (width, height int, err error) {
 	w, _, _ := procGetSystemMetrics.Call(0)
 	h, _, _ := procGetSystemMetrics.Call(1)
@@ -30,21 +66,15 @@ func (s *windowsScreen) GetResolution() (width, height int, err error) {
 }
 
 func (s *windowsScreen) Capture() ([]byte, error) {
+	bin, err := getFFmpegPath()
+	if err != nil {
+		return nil, err
+	}
+
 	tmpFile := os.TempDir() + "\\screenshot_" + strconv.FormatInt(time.Now().UnixNano(), 10) + ".png"
 	defer os.Remove(tmpFile)
 
-	script := fmt.Sprintf(`
-Add-Type -AssemblyName System.Drawing
-Add-Type -AssemblyName System.Windows.Forms
-$screen = [System.Windows.Forms.Screen]::PrimaryScreen
-$bounds = $screen.Bounds
-$bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
-$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-$graphics.CopyFromScreen($bounds.X, $bounds.Y, 0, 0, $bounds.Size)
-$bitmap.Save('%s', [System.Drawing.Imaging.ImageFormat]::Png)
-`, tmpFile)
-
-	cmd := exec.Command("powershell", "-NoProfile", "-Command", script)
+	cmd := exec.Command(bin, "-y", "-f", "gdigrab", "-i", "desktop", "-vframes", "1", tmpFile)
 	cmd.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
 
 	if err := cmd.Run(); err != nil {

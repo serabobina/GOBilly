@@ -6,6 +6,8 @@ import (
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules/utils"
 	"Billy/domain/controlChannel"
+	"Billy/domain/errs"
+	"context"
 	"fmt"
 )
 
@@ -34,7 +36,7 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func getResolution_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func getResolution_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 
 	width, height, err := deps.DevicesController.Screen.GetResolution()
 	if err != nil {
@@ -51,7 +53,7 @@ func getResolution_function_handler(h *handler.Handler, deps *dependencies.Depen
 	})
 }
 
-func takeScreenshot_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func takeScreenshot_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	prs := utils.NewProcessing(deps, cd.ChatID)
 	if err := prs.Send(); err != nil {
 		return err
@@ -60,7 +62,24 @@ func takeScreenshot_function_handler(h *handler.Handler, deps *dependencies.Depe
 	img, err := deps.DevicesController.Screen.Capture()
 	prs.Close()
 	if err != nil {
-		return err
+		switch err {
+		case errs.ErrDeviceControllerFFmpegNotFound:
+			if installErr := utils.Install_ffmpeg(deps, cd.ChatID); installErr != nil {
+				return deps.ControlChannel.SendMessage(controlChannel.Message{
+					ChatID: cd.ChatID,
+					Text: i18n.Tf("Devices_module.InstallFFmpeg_function.Error", map[string]string{
+						"Error": installErr.Error(),
+					}),
+					ReplyMarkup: utils.GetDefaultKeyboard(cf.Parent.BackName),
+				})
+			}
+			img, err = deps.DevicesController.Screen.Capture()
+			if err != nil {
+				return err
+			}
+		default:
+			return err
+		}
 	}
 
 	msg, err := deps.ControlChannel.SendMessageWithResult(controlChannel.Message{

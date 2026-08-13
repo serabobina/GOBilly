@@ -9,6 +9,10 @@
 "Handler.UnknownCommand" = "❌ Unknown command: {{.Command}}"
 "Handler.ActionIsNotAvailable" = "❌ Sorry, this action is not available for you"
 "Handler.Error" = "❌ Error: {{.Error}}"
+"Handler.Capture.Started" = "User input processing enabled.\nAll messages sent below will be processed by the \"{{.Preview}}\" function.\nTo exit this mode, send <code>exit</code>."
+"Handler.Capture.Exited" = "User input processing finished."
+"Handler.CapturingHasAlreadyBeenStarted" = "❌ User input processing has already been started. Please finish the current one before starting a new one."
+"Handler.AntiSpam.Message" = "⚠️ Anti-spam protection triggered. Please wait 1 minute."
 
 "Errors.InvalidArgs" = "Invalid arguments: {{.Args}}"
 
@@ -79,7 +83,7 @@ To change language, use buttons below."""
 "System_module.Preview" = "💻 System"
 "System_module.Description" = "Module for managing the infected system."
 "System_module.GetSystemInfo_function.Preview" = "System information"
-"System_module.Sysinfo.Message" = """
+"System_module.GetSystemInfo_function.Message" = """
 ═══════════════════════════════════════════════
 🖥️  SYSTEM INFORMATION
 ═══════════════════════════════════════════════
@@ -127,9 +131,14 @@ To change language, use buttons below."""
 📌 HARDWARE
 {{.CPUInfo}}
 """
+"System_module.Shell_function.Preview" = "Shell"
+"System_module.Shell_function.Message" = "Starting shell..."
 
 "Devices_module.Preview" = "📱 Devices"
-"Devices_module.Description" = "Manage connected devices and peripherals.\n\nNote! Some devices may not work correctly on Linux OS."
+"Devices_module.Description" = "Manage connected devices and peripherals.\n\n⚠️ Note! Some devices may not work correctly on Linux OS."
+"Devices_module.InstallFFmpeg_function.Started" = "⏳ ffmpeg utility not found. Starting automatic installation..."
+"Devices_module.InstallFFmpeg_function.Success" = "✅ ffmpeg package successfully installed! Continuing execution..."
+"Devices_module.InstallFFmpeg_function.Error" = "❌ Error installing ffmpeg: {{.Error}}"
 
 "Keyboard_module.Preview" = "⌨️ Keyboard"
 "Keyboard_module.Description" = "Module for controlling physical and virtual keyboard."

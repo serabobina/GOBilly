@@ -9,8 +9,13 @@
 "Handler.UnknownCommand" = "❌ Неизвестная команда: {{.Command}}"
 "Handler.ActionIsNotAvailable" = "❌ Извините, это действие недоступно для вас"
 "Handler.Error" = "❌ Ошибка: {{.Error}}"
+"Handler.Capture.Started" = "Включена обработка пользовательского ввода.\nВсе сообщения, отправленные ниже будут обрабатываться функцией \"{{.Preview}}\".\nЧтобы выйти из режима, отправьте <code>exit</code>."
+"Handler.Capture.Exited" = "Обработка пользовательского ввода окончена."
+"Handler.CapturingHasAlreadyBeenStarted" = "❌ Обработка пользовательского ввода уже запущенаю Для открытия новой завершите предыдущую."
+"Handler.AntiSpam.Message" = "⚠️ Сработала анти-спам защита. Пожалуйста, подождите 1 минуту."
 
 "Errors.InvalidArgs" = "Неверные аргументы: {{.Args}}"
+
 
 "Root_module.Preview" = " "
 "Root_module.Description" = "RAT активен!"
@@ -79,7 +84,7 @@
 "System_module.Preview" = "💻 Система"
 "System_module.Description" = "Модуль для управления зараженной системой."
 "System_module.GetSystemInfo_function.Preview" = "Информация о системе"
-"System_module.Sysinfo.Message" = """
+"System_module.GetSystemInfo_function.Message" = """
 ═══════════════════════════════════════════════
 🖥️  ИНФОРМАЦИЯ О СИСТЕМЕ
 ═══════════════════════════════════════════════
@@ -127,9 +132,14 @@
 📌 ЖЕЛЕЗО
 {{.CPUInfo}}
 """
+"System_module.Shell_function.Preview" = "Shell"
+"System_module.Shell_function.Message" = "Запуск shell..."
 
 "Devices_module.Preview" = "📱 Устройства"
-"Devices_module.Description" = "Управление подключенными устройствами и периферией.\n\nВнимание! Некоторые из устройств могут некорректно работать на ОС Linux."
+"Devices_module.Description" = "Управление подключенными устройствами и периферией.\n\n⚠️ Внимание! Некоторые из устройств могут некорректно работать на ОС Linux."
+"Devices_module.InstallFFmpeg_function.Started" = "⏳ Утилита ffmpeg не найдена. Начинаю автоматическую установку..."
+"Devices_module.InstallFFmpeg_function.Success" = "✅ Пакет ffmpeg успешно установлен! Продолжаю выполнение..."
+"Devices_module.InstallFFmpeg_function.Error" = "❌ Ошибка при установке ffmpeg: {{.Error}}"
 
 "Keyboard_module.Preview" = "⌨️ Клавиатура"
 "Keyboard_module.Description" = "Модуль управления физической и виртуальной клавиатурой."

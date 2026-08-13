@@ -7,6 +7,7 @@ import (
 	"Billy/agent/internal/modcore/modules/utils"
 	"Billy/domain/controlChannel"
 	"Billy/domain/settings"
+	"context"
 	"fmt"
 	"unicode"
 	"unicode/utf8"
@@ -29,7 +30,7 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func language_function_callback_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func language_function_callback_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	var buttons []controlChannel.Button
 	_, current := i18n.GetCurrent()
 
@@ -42,8 +43,8 @@ func language_function_callback_handler(h *handler.Handler, deps *dependencies.D
 
 		h.Registry.RegisterCallback(handler.Callback{
 			Name: name,
-			Handler: func(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
-				return language_changer(h, deps, cd, t, cf)
+			Handler: func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
+				return language_changer(ctx, h, deps, cd, t, cf)
 			},
 		})
 
@@ -73,7 +74,7 @@ func language_function_callback_handler(h *handler.Handler, deps *dependencies.D
 	return deps.ControlChannel.SendMessage(msg)
 }
 
-func language_changer(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, tag string, cf *handler.CallbackFunction) error {
+func language_changer(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, tag string, cf *handler.CallbackFunction) error {
 	if _, exists := i18n.GetAvailable()[tag]; !exists {
 		return fmt.Errorf("language %s not found", tag)
 	}
@@ -84,7 +85,7 @@ func language_changer(h *handler.Handler, deps *dependencies.Dependencies, cd co
 		s.General.Language = tag
 	})
 
-	return language_function_callback_handler(h, deps, cd, cf)
+	return language_function_callback_handler(ctx, h, deps, cd, cf)
 }
 
 func capitalize(s string) string {

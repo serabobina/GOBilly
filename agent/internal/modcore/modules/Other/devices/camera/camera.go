@@ -6,9 +6,12 @@ import (
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules/utils"
 	"Billy/domain/controlChannel"
+	"Billy/domain/errs"
+	"context"
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 func GetModule() *handler.Module {
@@ -47,7 +50,7 @@ func GetModule() *handler.Module {
 	return m
 }
 
-func getCameras_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+func getCameras_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	devices, err := deps.DevicesController.Camera.GetDevices()
 	if err != nil {
 		return err
@@ -75,7 +78,7 @@ func getCameras_function_handler(h *handler.Handler, deps *dependencies.Dependen
 	})
 }
 
-func takePhoto_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
+func takePhoto_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	args := strings.TrimSpace(cd.Args)
 	if args == "" {
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
@@ -109,16 +112,33 @@ func takePhoto_function_handler(h *handler.Handler, deps *dependencies.Dependenc
 		return err
 	}
 
-	img, err := deps.DevicesController.Camera.CapturePhoto(deviceID)
+	img, err := deps.DevicesController.Camera.CapturePhoto(ctx, deviceID)
 	prs.Close()
 	if err != nil {
-		return err
+		switch err {
+		case errs.ErrDeviceControllerFFmpegNotFound:
+			if installErr := utils.Install_ffmpeg(deps, cd.ChatID); installErr != nil {
+				return deps.ControlChannel.SendMessage(controlChannel.Message{
+					ChatID: cd.ChatID,
+					Text: i18n.Tf("Devices_module.InstallFFmpeg_function.Error", map[string]string{
+						"Error": installErr.Error(),
+					}),
+					ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
+				})
+			}
+			img, err = deps.DevicesController.Camera.CapturePhoto(ctx, deviceID)
+			if err != nil {
+				return err
+			}
+		default:
+			return err
+		}
 	}
 
 	msg, err := deps.ControlChannel.SendMessageWithResult(controlChannel.Message{
 		ChatID: cd.ChatID,
 		Text: i18n.Tf("Camera_module.TakePhoto_function.Success", map[string]string{
-			"DeviceID": fmt.Sprintf("%d", deviceID),
+			"DeviceID": fmt.Sprintf("%d", deviceID+1),
 		}),
 		ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
 	})
@@ -136,10 +156,9 @@ func takePhoto_function_handler(h *handler.Handler, deps *dependencies.Dependenc
 	}
 
 	return deps.ControlChannel.SendPhoto(imgMsg)
-
 }
 
-func recordVideo_function_handler(h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
+func recordVideo_function_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	args := strings.Fields(strings.TrimSpace(cd.Args))
 	if len(args) < 2 {
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
@@ -180,7 +199,7 @@ func recordVideo_function_handler(h *handler.Handler, deps *dependencies.Depende
 	msg, err := deps.ControlChannel.SendMessageWithResult(controlChannel.Message{
 		ChatID: cd.ChatID,
 		Text: i18n.Tf("Camera_module.RecordVideo_function.Started", map[string]string{
-			"DeviceID": fmt.Sprintf("%d", deviceID),
+			"DeviceID": fmt.Sprintf("%d", deviceID+1),
 			"Seconds":  fmt.Sprintf("%d", seconds),
 		}),
 	})
@@ -189,22 +208,51 @@ func recordVideo_function_handler(h *handler.Handler, deps *dependencies.Depende
 	}
 
 	go func(devID, durationSec int, msgID string) {
-		video, err := deps.DevicesController.Camera.RecordVideo(devID, durationSec)
+		hardwareTimeout := time.Duration(durationSec+10) * time.Second
+		bgCtx, cancel := context.WithTimeout(context.Background(), hardwareTimeout)
+		defer cancel()
+
+		video, err := deps.DevicesController.Camera.RecordVideo(bgCtx, devID, durationSec)
+
 		if err != nil {
-			deps.ControlChannel.EditMessage(msgID, controlChannel.Message{
-				ChatID: cd.ChatID,
-				Text: i18n.Tf("Camera_module.RecordVideo_function.Error", map[string]string{
-					"Error": err.Error(),
-				}),
-				ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
-			})
-			return
+			switch err {
+			case errs.ErrDeviceControllerFFmpegNotFound:
+				if installErr := utils.Install_ffmpeg(deps, cd.ChatID); installErr != nil {
+					deps.ControlChannel.EditMessage(msgID, controlChannel.Message{
+						ChatID: cd.ChatID,
+						Text: i18n.Tf("Devices_module.InstallFFmpeg_function.Error", map[string]string{
+							"Error": installErr.Error(),
+						}),
+						ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
+					})
+					return
+				}
+				video, err = deps.DevicesController.Camera.RecordVideo(ctx, devID, durationSec)
+				if err != nil {
+					deps.ControlChannel.EditMessage(msgID, controlChannel.Message{
+						ChatID: cd.ChatID,
+						Text: i18n.Tf("Camera_module.RecordVideo_function.Error", map[string]string{
+							"Error": err.Error(),
+						}),
+						ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
+					})
+					return
+				}
+			default:
+				deps.ControlChannel.EditMessage(msgID, controlChannel.Message{
+					ChatID: cd.ChatID,
+					Text: i18n.Tf("Camera_module.RecordVideo_function.Error", map[string]string{
+						"Error": err.Error(),
+					}),
+					ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
+				})
+				return
+			}
 		}
 
 		deps.ControlChannel.EditMessage(msgID, controlChannel.Message{
-			ChatID:      cd.ChatID,
-			Text:        i18n.T("Camera_module.RecordVideo_function.FinishedSending"),
-			ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
+			ChatID: cd.ChatID,
+			Text:   i18n.T("Camera_module.RecordVideo_function.FinishedSending"),
 		})
 
 		defer deps.ControlChannel.DeleteMessage(msgID, cd.ChatID)

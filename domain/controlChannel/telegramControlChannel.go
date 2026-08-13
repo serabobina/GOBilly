@@ -65,15 +65,8 @@ func (t *TelegramControlChannel) SendMessageWithResult(msg Message) (MessageResu
 		}
 
 		if i == len(parts)-1 {
-			if msg.ReplyMarkup != nil && len(msg.ReplyMarkup.Buttons) > 0 {
-				var rows [][]tgbotapi.InlineKeyboardButton
-				for _, btn := range msg.ReplyMarkup.Buttons {
-					row := []tgbotapi.InlineKeyboardButton{
-						tgbotapi.NewInlineKeyboardButtonData(btn.Preview, btn.Name),
-					}
-					rows = append(rows, row)
-				}
-				tgMsg.ReplyMarkup = tgbotapi.NewInlineKeyboardMarkup(rows...)
+			if keyboard := buildInlineKeyboardMarkup(msg.ReplyMarkup); keyboard != nil {
+				tgMsg.ReplyMarkup = keyboard
 			}
 		}
 
@@ -103,16 +96,12 @@ func (t *TelegramControlChannel) EditMessage(msgID string, msg Message) error {
 	editMsg := tgbotapi.NewEditMessageText(int64(chatID), messageID, msg.Text)
 	editMsg.ParseMode = "HTML"
 
-	newKeyboard := tgbotapi.NewInlineKeyboardMarkup()
-	if msg.ReplyMarkup != nil {
-		for _, b := range msg.ReplyMarkup.Buttons {
-			newKeyboard.InlineKeyboard = append(newKeyboard.InlineKeyboard, tgbotapi.NewInlineKeyboardRow(
-				tgbotapi.NewInlineKeyboardButtonData(b.Preview, b.Name),
-			))
-		}
+	if keyboard := buildInlineKeyboardMarkup(msg.ReplyMarkup); keyboard != nil {
+		editMsg.ReplyMarkup = keyboard
+	} else {
+		emptyKeyboard := tgbotapi.NewInlineKeyboardMarkup()
+		editMsg.ReplyMarkup = &emptyKeyboard
 	}
-
-	editMsg.ReplyMarkup = &newKeyboard
 
 	_, err = t.bot.Send(editMsg)
 	return err
@@ -130,23 +119,38 @@ func (t *TelegramControlChannel) DeleteMessage(msgID string, chatID string) erro
 
 	deleteMsg := tgbotapi.NewDeleteMessage(int64(chatId), messageID)
 
-	if _, err := t.bot.Send(deleteMsg); err != nil {
+	if _, err := t.bot.Request(deleteMsg); err != nil {
 		return err
 	}
 	return nil
 }
 
 func buildInlineKeyboardMarkup(markup *ReplyMarkup) *tgbotapi.InlineKeyboardMarkup {
-	if markup == nil || len(markup.Buttons) == 0 {
+	if markup == nil {
 		return nil
 	}
-	var rows [][]tgbotapi.InlineKeyboardButton
-	for _, btn := range markup.Buttons {
-		rows = append(rows, tgbotapi.NewInlineKeyboardRow(
-			tgbotapi.NewInlineKeyboardButtonData(btn.Preview, btn.Name),
-		))
+
+	var tgRows [][]tgbotapi.InlineKeyboardButton
+
+	if len(markup.Rows) > 0 {
+		for _, row := range markup.Rows {
+			var tgRow []tgbotapi.InlineKeyboardButton
+			for _, btn := range row {
+				tgRow = append(tgRow, tgbotapi.NewInlineKeyboardButtonData(btn.Preview, btn.Name))
+			}
+			tgRows = append(tgRows, tgRow)
+		}
+	} else if len(markup.Buttons) > 0 {
+		for _, btn := range markup.Buttons {
+			tgRows = append(tgRows, tgbotapi.NewInlineKeyboardRow(
+				tgbotapi.NewInlineKeyboardButtonData(btn.Preview, btn.Name),
+			))
+		}
+	} else {
+		return nil
 	}
-	keyboard := tgbotapi.NewInlineKeyboardMarkup(rows...)
+
+	keyboard := tgbotapi.NewInlineKeyboardMarkup(tgRows...)
 	return &keyboard
 }
 
@@ -274,7 +278,7 @@ func (t *TelegramControlChannel) SendPhoto(msg MediaMessage) error {
 	return err
 }
 
-func (t *TelegramControlChannel) Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan) error {
+func (t *TelegramControlChannel) Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan, textDataChan TextDataChan) error {
 	t.mu.Lock()
 	if t.running {
 		t.mu.Unlock()
@@ -292,6 +296,7 @@ func (t *TelegramControlChannel) Run(ctx context.Context, callbackDataChan Callb
 		t.bot.StopReceivingUpdates()
 		close(callbackDataChan)
 		close(commandDataChan)
+		close(textDataChan)
 	}()
 
 	u := tgbotapi.NewUpdate(0)
@@ -312,29 +317,46 @@ func (t *TelegramControlChannel) Run(ctx context.Context, callbackDataChan Callb
 				t.handleCallback(update.CallbackQuery, callbackDataChan)
 			}
 			if update.Message != nil {
-				t.handleMessage(update.Message, commandDataChan)
+				t.handleMessage(update.Message, commandDataChan, textDataChan)
 			}
 		}
 	}
 }
 
-func (t *TelegramControlChannel) handleMessage(message *tgbotapi.Message, commandDataChan CommandDataChan) {
-	if message == nil || !message.IsCommand() {
+func (t *TelegramControlChannel) handleMessage(message *tgbotapi.Message, commandDataChan CommandDataChan, textDataChan TextDataChan) {
+	if message == nil {
 		return
 	}
 
-	cd := CommandData{
-		Name:      message.Command(),
-		Args:      message.CommandArguments(),
-		ChatID:    fmt.Sprintf("%d", message.Chat.ID),
-		MessageID: fmt.Sprintf("%d", message.MessageID),
-		FromUser:  fmt.Sprintf("%d", message.From.ID),
-	}
+	if message.IsCommand() {
+		cd := CommandData{
+			Name:      message.Command(),
+			Args:      message.CommandArguments(),
+			ChatID:    fmt.Sprintf("%d", message.Chat.ID),
+			MessageID: fmt.Sprintf("%d", message.MessageID),
+			FromUser:  fmt.Sprintf("%d", message.From.ID),
+			Raw:       message.Text,
+		}
 
-	select {
-	case <-t.ctx.Done():
-		return
-	case commandDataChan <- cd:
+		select {
+		case <-t.ctx.Done():
+			return
+		case commandDataChan <- cd:
+		}
+	} else {
+
+		td := TextData{
+			Text:      message.Text,
+			ChatID:    fmt.Sprintf("%d", message.Chat.ID),
+			MessageID: fmt.Sprintf("%d", message.MessageID),
+			FromUser:  fmt.Sprintf("%d", message.From.ID),
+		}
+
+		select {
+		case <-t.ctx.Done():
+			return
+		case textDataChan <- td:
+		}
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"Billy/domain/devicesController/microphone"
 	"Billy/domain/devicesController/mouse"
 	"Billy/domain/devicesController/screen"
+	"Billy/domain/devicesController/shell"
 )
 
 type DevicesController struct {
@@ -14,6 +15,7 @@ type DevicesController struct {
 	Screen     screen.ScreenController
 	Microphone microphone.MicrophoneController
 	Camera     camera.CameraController
+	Shell      shell.ShellController
 }
 
 func NewDevicesController() *DevicesController {
@@ -23,5 +25,6 @@ func NewDevicesController() *DevicesController {
 		Screen:     screen.New(),
 		Microphone: microphone.New(),
 		Camera:     camera.New(),
+		Shell:      shell.New(),
 	}
 }

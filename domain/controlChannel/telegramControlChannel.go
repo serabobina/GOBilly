@@ -393,6 +393,14 @@ func (t *TelegramControlChannel) Stop() error {
 	return nil
 }
 
+func (t *TelegramControlChannel) GetPaginationLimit() int {
+	return 10
+}
+
+func (t *TelegramControlChannel) GetMaxFileSize() int64 {
+	return 49 * 1024 * 1024
+}
+
 var TelegramControlChannelInfo = ControlChannelInfo{
 	Name:        "Telegram Bot API",
 	Description: "Telegram Bot API control channel",

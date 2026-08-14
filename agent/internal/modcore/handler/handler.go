@@ -61,7 +61,7 @@ func (h *Handler) checkRateLimit(userID string) (bool, bool) {
 
 	v.count++
 
-	if v.count > 7 {
+	if v.count > 20 {
 		if !v.warned {
 			v.warned = true
 			return false, true

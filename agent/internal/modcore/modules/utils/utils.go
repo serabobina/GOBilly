@@ -5,6 +5,7 @@ import (
 	"Billy/agent/internal/i18n"
 	"Billy/agent/internal/modcore/handler"
 	"Billy/domain/controlChannel"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -161,4 +162,47 @@ func Start_capturing(h *handler.Handler, deps *dependencies.Dependencies, ChatID
 	h.Registry.StartTextCapture(ChatID, th)
 
 	return nil
+}
+
+func BuildPagination(h *handler.Handler, deps *dependencies.Dependencies, allButtons []controlChannel.Button, limit int, page int, stateKey string, renderFunc func(page int) error) []controlChannel.Button {
+	start := page * limit
+	end := start + limit
+	if end > len(allButtons) {
+		end = len(allButtons)
+	}
+
+	if start >= len(allButtons) && len(allButtons) > 0 {
+		return nil
+	}
+
+	var result []controlChannel.Button
+	if len(allButtons) > 0 {
+		result = append(result, allButtons[start:end]...)
+	}
+
+	var navButtons []controlChannel.Button
+	if page > 0 {
+		prevName := BuildHashedCallbackData("page_prev", stateKey, page-1)
+		h.Registry.RegisterTemporaryCallback(handler.Callback{
+			Name: prevName,
+			Handler: func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, callbackData controlChannel.CallbackData) error {
+				return renderFunc(page - 1)
+			},
+		}, handler.DefaultTTL)
+		navButtons = append(navButtons, controlChannel.Button{Name: prevName, Preview: "⬅️"})
+	}
+
+	if end < len(allButtons) {
+		nextName := BuildHashedCallbackData("page_next", stateKey, page+1)
+		h.Registry.RegisterTemporaryCallback(handler.Callback{
+			Name: nextName,
+			Handler: func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, callbackData controlChannel.CallbackData) error {
+				return renderFunc(page + 1)
+			},
+		}, handler.DefaultTTL)
+		navButtons = append(navButtons, controlChannel.Button{Name: nextName, Preview: "➡️"})
+	}
+
+	result = append(result, navButtons...)
+	return result
 }

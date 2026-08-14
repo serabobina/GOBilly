@@ -191,7 +191,7 @@ To change language, use buttons below."""
 "Screen_module.GetResolution_function.Success" = "📐 Screen resolution: <code>{{.Width}}x{{.Height}}</code>"
 
 "Screen_module.TakeScreenshot_function.Preview" = "Take screenshot"
-"Screen_module.TakeScreenshot_function.Success" = "📸 Screenshot successfully taken"
+"Screen_module.TakeScreenshot_function.Success" = "📸 Screenshot successfully taken. Sending file..."
 
 "Microphone_module.Preview" = "🎙 Microphone"
 "Microphone_module.Description" = "Audio capture and recording from microphones."
@@ -238,3 +238,29 @@ To change language, use buttons below."""
 "Camera_module.RecordVideo_function.Started" = "🎥 Video recording from camera {{.DeviceID}} started ({{.Seconds}} sec.)..."
 "Camera_module.RecordVideo_function.Error" = "❌ Video recording error: {{.Error}}"
 "Camera_module.RecordVideo_function.FinishedSending" = "✅ Video recording complete. Sending file..."
+
+"Files_module.Preview" = "File Manager"
+"Files_module.Description" = "Browse, upload, and download system files"
+"Files_module.Browse_function.Preview" = "Browse Directories"
+"Files_module.Browse_function.Path" = "📂 Current directory:\n<code>{{.Path}}</code>"
+"Files_module.Download" = "⬇️ Download to chat"
+"Files_module.Delete" = "❌ Delete"
+"Files_module.Download.InvalidArgs" = "❌ Usage: /download [url] [path on PC]"
+"Files_module.Download.Success" = "✅ File successfully saved to: <code>{{.Path}}</code>"
+"Files_module.Upload.InvalidArgs" = "❌ Usage: /upload [path on PC]"
+"Files_module.Upload.IsDir" = "❌ The specified path is a directory, not a file."
+"Files_module.Upload.CloudSuccess" = "✅ The file is too large to send directly to the chat, so it was successfully uploaded to the cloud at:\n<code>{{.Path}}</code>"
+"Files_module.Info.InvalidArgs" = "❌ Usage: /fileinfo [path on PC]"
+"Files_module.Info.File" = "File"
+"Files_module.Info.Directory" = "Directory"
+"Files_module.Error" = "❌ Error: {{.Error}}"
+"Files_module.Info.Message" = """
+📄 <b>Information</b>
+
+<b>Name:</b> <code>{{.Name}}</code>
+<b>Path:</b> <code>{{.Path}}</code>
+<b>Type:</b> {{.Type}}
+<b>Size:</b> {{.Size}}
+<b>Modified:</b> {{.Time}}
+<b>Permissions:</b> <code>{{.Perm}}</code>
+"""

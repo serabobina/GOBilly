@@ -193,7 +193,7 @@
 "Screen_module.GetResolution_function.Success" = "📐 Разрешение экрана: <code>{{.Width}}x{{.Height}}</code>"
 
 "Screen_module.TakeScreenshot_function.Preview" = "Сделать скриншот"
-"Screen_module.TakeScreenshot_function.Success" = "📸 Скриншот успешно получен"
+"Screen_module.TakeScreenshot_function.Success" = "📸 Скриншот успешно получен. Отправка файла..."
 
 
 "Microphone_module.Preview" = "🎙 Микрофон"
@@ -242,3 +242,29 @@
 "Camera_module.RecordVideo_function.Started" = "🎥 Запись видео с камеры {{.DeviceID}} начата ({{.Seconds}} сек.)..."
 "Camera_module.RecordVideo_function.Error" = "❌ Ошибка записи видео: {{.Error}}"
 "Camera_module.RecordVideo_function.FinishedSending" = "✅ Запись видео окончена. Отправка файла..."
+
+"Files_module.Preview" = "Файловый менеджер"
+"Files_module.Description" = "Просмотр, выгрузка и загрузка системных файлов"
+"Files_module.Browse_function.Preview" = "Просмотр директорий"
+"Files_module.Browse_function.Path" = "📂 Текущая директория:\n<code>{{.Path}}</code>"
+"Files_module.Download" = "⬇️ Выгрузить в чат"
+"Files_module.Delete" = "❌ Удалить"
+"Files_module.Download.InvalidArgs" = "❌ Использование: /download [url] [путь на ПК]"
+"Files_module.Download.Success" = "✅ Файл успешно загружен по пути: <code>{{.Path}}</code>"
+"Files_module.Upload.InvalidArgs" = "❌ Использование: /upload [путь на ПК]"
+"Files_module.Upload.IsDir" = "❌ Указанный путь является директорией, а не файлом."
+"Files_module.Upload.CloudSuccess" = "✅ Файл слишком большой для отправки напрямую в чат, поэтому он был успешно загружен в облако по пути:\n<code>{{.Path}}</code>"
+"Files_module.Info.InvalidArgs" = "❌ Использование: /fileinfo [путь на ПК]"
+"Files_module.Info.File" = "Файл"
+"Files_module.Info.Directory" = "Директория"
+"Files_module.Error" = "❌ Ошибка: {{.Error}}"
+"Files_module.Info.Message" = """
+📄 <b>Информация</b>
+
+<b>Имя:</b> <code>{{.Name}}</code>
+<b>Путь:</b> <code>{{.Path}}</code>
+<b>Тип:</b> {{.Type}}
+<b>Размер:</b> {{.Size}}
+<b>Изменен:</b> {{.Time}}
+<b>Права:</b> <code>{{.Perm}}</code>
+"""

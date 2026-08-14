@@ -83,9 +83,8 @@ func takeScreenshot_function_handler(ctx context.Context, h *handler.Handler, de
 	}
 
 	msg, err := deps.ControlChannel.SendMessageWithResult(controlChannel.Message{
-		ChatID:      cd.ChatID,
-		Text:        i18n.T("Screen_module.TakeScreenshot_function.Success"),
-		ReplyMarkup: utils.GetDefaultKeyboard(cf.Parent.BackName),
+		ChatID: cd.ChatID,
+		Text:   i18n.T("Screen_module.TakeScreenshot_function.Success"),
 	})
 	if err != nil {
 		return err

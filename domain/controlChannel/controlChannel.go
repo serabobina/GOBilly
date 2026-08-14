@@ -64,26 +64,18 @@ type MediaMessage struct {
 
 type ControlChannel interface {
 	SendMessage(msg Message) error
-
 	SendMessageWithResult(msg Message) (MessageResult, error)
-
 	EditMessage(msgID string, msg Message) error
-
 	DeleteMessage(msgID string, chatID string) error
-
 	SendDocument(msg MediaMessage) error
-
 	SendVideo(msg MediaMessage) error
-
 	SendAudio(msg MediaMessage) error
-
 	SendPhoto(msg MediaMessage) error
-
 	Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan, textDataChan TextDataChan) error
-
 	Stop() error
+	GetPaginationLimit() int
+	GetMaxFileSize() int64
 }
-
 type ControlChannelFactory func(token string) ControlChannel
 
 type ControlChannelInfo struct {
@@ -94,6 +86,7 @@ type ControlChannelInfo struct {
 
 var AvailableControlChannels = []ControlChannelInfo{
 	TelegramControlChannelInfo,
+	VKControlChannelInfo,
 }
 
 func GetInfoWithName(name string) (*ControlChannelInfo, error) {

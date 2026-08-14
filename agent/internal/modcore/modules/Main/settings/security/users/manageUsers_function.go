@@ -91,13 +91,13 @@ func manage_user(ctx context.Context, h *handler.Handler, deps *dependencies.Dep
 		})
 	}
 
-	set_admin_role_name := fmt.Sprintf("manage_users:admin_%s", userID)
+	set_admin_role_name := utils.BuildHashedCallbackData("manage_users", "admin", userID)
 	set_admin_role_preview := i18n.T("Users_module.Manage_function.AdminRole")
 
-	set_default_role_name := fmt.Sprintf("manage_users:default_%s", userID)
+	set_default_role_name := utils.BuildHashedCallbackData("manage_users", "default", userID)
 	set_default_role_preview := i18n.T("Users_module.Manage_function.DefaultRole")
 
-	custom_role_name := fmt.Sprintf("manage_users:custom_%s", userID)
+	custom_role_name := utils.BuildHashedCallbackData("manage_users", "custom", userID)
 	custom_role_preview := i18n.T("Users_module.Manage_function.CustomRole")
 
 	h.Registry.RegisterTemporaryCallback(handler.Callback{
@@ -405,7 +405,7 @@ func change_module(ctx context.Context, h *handler.Handler, deps *dependencies.D
 		if !auth.CheckPermission(user_perms, md.Name) {
 			status = "Users_module.Manage_function.CustomRole.Disabled"
 		}
-		change_module_name := fmt.Sprintf("manage_users:cm_%s_%s", userID, md.Name)
+		change_module_name := utils.BuildHashedCallbackData("manage_users", "cm", userID, md.Name)
 		change_module_preview := i18n.Tf(status, map[string]string{
 			"Name": i18n.T(md.Preview),
 		})
@@ -548,10 +548,6 @@ func save_custom_role(ctx context.Context, h *handler.Handler, deps *dependencie
 			Text:   i18n.T("Users_module.Manage_function.CustomRole.SessionExpired"),
 		})
 	}
-
-	prs := utils.NewProcessing(deps, cd.ChatID)
-	prs.Send()
-	defer prs.Close()
 
 	if err := deps.Settings.Update(func(s *settings.SettingsRoot) {
 		users := s.Users

@@ -76,6 +76,7 @@ func (v *windowsVirtualization) Check() bool {
 
 func (v *windowsVirtualization) checkWMIManufacturer() bool {
 	cmd := exec.Command("wmic", "computersystem", "get", "manufacturer")
+	cmd.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
 	output, err := cmd.Output()
 	if err != nil {
 		return false
@@ -97,6 +98,7 @@ func (v *windowsVirtualization) checkWMIManufacturer() bool {
 
 func (v *windowsVirtualization) checkWMIBIOS() bool {
 	cmd := exec.Command("wmic", "bios", "get", "serialnumber")
+	cmd.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
 	output, err := cmd.Output()
 	if err != nil {
 		return false
@@ -118,6 +120,7 @@ func (v *windowsVirtualization) checkWMIBIOS() bool {
 
 func (v *windowsVirtualization) hasHypervisorCPUID() bool {
 	cmd := exec.Command("wmic", "cpu", "get", "name")
+	cmd.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
 	output, err := cmd.Output()
 	if err != nil {
 		return false
@@ -170,6 +173,7 @@ func (v *windowsVirtualization) hasSandboxProcesses() bool {
 	}
 
 	cmd := exec.Command("tasklist")
+	cmd.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
 	output, err := cmd.Output()
 	if err != nil {
 		return false

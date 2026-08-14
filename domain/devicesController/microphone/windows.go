@@ -59,10 +59,11 @@ func (m *windowsMicrophone) InstallFFmpeg() error {
 
 func (m *windowsMicrophone) GetDevices() ([]MicrophoneDevice, error) {
 	script := `
-$devices = Get-WmiObject Win32_PnPEntity | Where-Object { $_.ClassGuid -eq "{4d36e96c-e325-11ce-bfc1-08002be10318}" -and $_.Name -like "*Microphone*" }
-$devices | ForEach-Object { $_.DeviceID + "|||" + $_.Name }
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$devices = Get-WmiObject Win32_PnPEntity | Where-Object { $_.ClassGuid -eq "{4d36e96c-e325-11ce-bfc1-08002be10318}" -or $_.ClassGuid -eq "{c166523c-fe0c-4a94-a586-f1a80cfbbf3e}" }
+$devices | Where-Object { $_.Name -match "Microphone|Микрофон|Mic|Capture|Audio|Headset|Webcam|USB PnP|Sound" } | Select-Object -Unique Name | ForEach-Object { [guid]::NewGuid().ToString() + "|||" + $_.Name }
 `
-	cmd := exec.Command("powershell", "-Command", script)
+	cmd := exec.Command("powershell", "-NoProfile", "-Command", script)
 	cmd.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
 
 	output, err := cmd.Output()
@@ -71,18 +72,25 @@ $devices | ForEach-Object { $_.DeviceID + "|||" + $_.Name }
 	}
 
 	var devices []MicrophoneDevice
-	lines := strings.Split(string(output), "\n")
 
+	cleanOutput := strings.ReplaceAll(string(output), "\r", "")
+	lines := strings.Split(cleanOutput, "\n")
+
+	id := 0
 	for _, line := range lines {
 		if line == "" {
 			continue
 		}
 		parts := strings.Split(line, "|||")
 		if len(parts) >= 2 {
-			devices = append(devices, MicrophoneDevice{
-				ID:   len(devices),
-				Name: strings.TrimSpace(parts[1]),
-			})
+			name := strings.TrimSpace(parts[1])
+			if name != "" {
+				devices = append(devices, MicrophoneDevice{
+					ID:   id,
+					Name: name,
+				})
+				id++
+			}
 		}
 	}
 

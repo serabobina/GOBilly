@@ -93,52 +93,37 @@ To change language, use buttons below."""
 "System_module.Description" = "Module for managing the infected system."
 "System_module.GetSystemInfo_function.Preview" = "System information"
 "System_module.GetSystemInfo_function.Message" = """
-═══════════════════════════════════════════════
-🖥️  SYSTEM INFORMATION
-═══════════════════════════════════════════════
+💻 <b>System Information</b>
 
-📌 SYSTEM OVERVIEW
-  OS:           {{.OS}}
-  Architecture: {{.Arch}}
-  CPU Cores:    {{.CpuCores}}
-  Go Version:   {{.GoVersion}}
-  Compiler:     {{.Compiler}}
+<b>System:</b>
+├ OS: <code>{{.OS}}</code>
+├ Architecture: <code>{{.Arch}}</code>
+├ CPU Cores: <code>{{.CpuCores}}</code>
+├ Go Version: <code>{{.GoVersion}}</code>
+└ Compiler: <code>{{.Compiler}}</code>
 
-📌 HOST INFORMATION
-  Hostname:     {{.Hostname}}
-  Username:     {{.Username}}
-  Home Dir:     {{.HomeDir}}
-  Working Dir:  {{.WorkingDir}}
-  Temp Dir:     {{.TempDir}}
+<b>Host:</b>
+├ Hostname: <code>{{.Hostname}}</code>
+├ Username: <code>{{.Username}}</code>
+└ Directory: <code>{{.WorkingDir}}</code>
 
-📌 UPTIME
-  Uptime:       {{.Uptime}}
-  Boot Time:    {{.BootTime}}
+<b>Resources:</b>
+├ Uptime: <code>{{.Uptime}}</code>
+├ RAM: <code>{{.MemUsed}}</code> / <code>{{.MemTotal}}</code> ({{.MemPercent}})
+└ Disks:
+<code>{{.DiskInfo}}</code>
 
-📌 MEMORY
-  Total:        {{.MemTotal}}
-  Used:         {{.MemUsed}} ({{.MemPercent}})
-  Free:         {{.MemFree}}
+<b>Network (IPv4):</b>
+<code>{{.NetworkInfo}}</code>
 
-📌 DISKS
-{{.DiskInfo}}
-📌 NETWORK
-{{.NetworkInfo}}
-📌 PROCESSES
-  Total:        {{.ProcessCount}}
-  Current PID:  {{.CurrentPID}}
-  PPID:         {{.PPID}}
+<b>Processes & Users:</b>
+├ Process Count: <code>{{.ProcessCount}}</code>
+├ Current PID: <code>{{.CurrentPID}}</code>
+└ Local Users:
+<code>{{.Users}}</code>
 
-📌 USERS
-{{.Users}}
-📌 ENVIRONMENT
-  PATH:         {{.Path}}
-  LANG:         {{.Lang}}
-  TERM:         {{.Term}}
-  SHELL:        {{.Shell}}
-
-📌 HARDWARE
-{{.CPUInfo}}
+<b>Hardware:</b>
+<code>{{.CPUInfo}}</code>
 """
 "System_module.Shell_function.Preview" = "Shell"
 "System_module.Shell_function.Message" = "Starting shell..."
@@ -212,7 +197,12 @@ To change language, use buttons below."""
 "Microphone_module.Description" = "Audio capture and recording from microphones."
 
 "Microphone_module.GetMicrophones_function.Preview" = "Get devices"
-"Microphone_module.GetMicrophones_function.Success" = "🎙 Available microphones:\n\n<code>{{.Devices}}</code>"
+"Microphone_module.GetMicrophones_function.Success" = """
+🎙 <b>Available microphones:</b>
+
+<code>{{.Devices}}</code>
+⚠️ <i>Note: Some devices or webcam inputs may be misidentified due to driver properties.</i>
+"""
 "Microphone_module.GetMicrophones_function.NoDevices" = "❌ No available microphones found."
 
 "Microphone_module.RecordMicrophone_function.InvalidDeviceID" = "❌ Microphone with this index not found."
@@ -227,7 +217,12 @@ To change language, use buttons below."""
 "Camera_module.Description" = "Webcam interaction module."
 
 "Camera_module.GetCameras_function.Preview" = "Get cameras list"
-"Camera_module.GetCameras_function.Success" = "📷 Available cameras:\n\n<code>{{.Devices}}</code>"
+"Camera_module.GetCameras_function.Success" = """
+📷 <b>Available cameras:</b>
+
+<code>{{.Devices}}</code>
+⚠️ <i>Note: Virtual cameras, capture cards, or TV tuners may also appear in the list.</i>
+"""
 "Camera_module.GetCameras_function.NoDevices" = "❌ No available cameras found."
 
 "Camera_module.TakePhoto_function.InvalidDeviceID" = "❌ Camera with this index not found."

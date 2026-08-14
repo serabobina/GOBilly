@@ -59,10 +59,11 @@ func (c *windowsCamera) InstallFFmpeg() error {
 
 func (c *windowsCamera) GetDevices() ([]CameraDevice, error) {
 	script := `
-$devices = Get-PnpDevice | Where-Object { $_.Class -eq "Camera" -or $_.Class -eq "Image" }
-$devices | ForEach-Object { $_.FriendlyName }
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$devices = Get-PnpDevice | Where-Object { $_.Class -eq "Camera" -or $_.Class -eq "Image" -or $_.FriendlyName -match "Webcam|Camera|Камера|Video" }
+$devices | Select-Object -Unique FriendlyName | ForEach-Object { $_.FriendlyName }
 `
-	cmd := exec.Command("powershell", "-Command", script)
+	cmd := exec.Command("powershell", "-NoProfile", "-Command", script)
 	cmd.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
 
 	output, err := cmd.Output()
@@ -71,7 +72,8 @@ $devices | ForEach-Object { $_.FriendlyName }
 	}
 
 	var devices []CameraDevice
-	lines := strings.Split(string(output), "\n")
+	cleanOutput := strings.ReplaceAll(string(output), "\r", "")
+	lines := strings.Split(cleanOutput, "\n")
 
 	id := 0
 	for _, line := range lines {

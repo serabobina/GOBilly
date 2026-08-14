@@ -94,52 +94,37 @@
 "System_module.Description" = "Модуль для управления зараженной системой."
 "System_module.GetSystemInfo_function.Preview" = "Информация о системе"
 "System_module.GetSystemInfo_function.Message" = """
-═══════════════════════════════════════════════
-🖥️  ИНФОРМАЦИЯ О СИСТЕМЕ
-═══════════════════════════════════════════════
+💻 <b>Информация о системе</b>
 
-📌 ОБЗОР СИСТЕМЫ
-  ОС:           {{.OS}}
-  Архитектура:  {{.Arch}}
-  Ядра CPU:     {{.CpuCores}}
-  Версия Go:    {{.GoVersion}}
-  Компилятор:   {{.Compiler}}
+<b>Система:</b>
+├ ОС: <code>{{.OS}}</code>
+├ Архитектура: <code>{{.Arch}}</code>
+├ Ядра CPU: <code>{{.CpuCores}}</code>
+├ Версия Go: <code>{{.GoVersion}}</code>
+└ Компилятор: <code>{{.Compiler}}</code>
 
-📌 ИНФОРМАЦИЯ О ХОСТЕ
-  Имя хоста:    {{.Hostname}}
-  Пользователь: {{.Username}}
-  Домашняя папка: {{.HomeDir}}
-  Текущая папка: {{.WorkingDir}}
-  Временная папка: {{.TempDir}}
+<b>Хост:</b>
+├ Имя ПК: <code>{{.Hostname}}</code>
+├ Пользователь: <code>{{.Username}}</code>
+└ Папка: <code>{{.WorkingDir}}</code>
 
-📌 ВРЕМЯ РАБОТЫ
-  Время работы: {{.Uptime}}
-  Время загрузки: {{.BootTime}}
+<b>Ресурсы:</b>
+├ Время работы: <code>{{.Uptime}}</code>
+├ ОЗУ: <code>{{.MemUsed}}</code> / <code>{{.MemTotal}}</code> ({{.MemPercent}})
+└ Диски:
+<code>{{.DiskInfo}}</code>
 
-📌 ПАМЯТЬ
-  Всего:        {{.MemTotal}}
-  Использовано: {{.MemUsed}} ({{.MemPercent}})
-  Свободно:     {{.MemFree}}
+<b>Сеть (IPv4):</b>
+<code>{{.NetworkInfo}}</code>
 
-📌 ДИСКИ
-{{.DiskInfo}}
-📌 СЕТЬ
-{{.NetworkInfo}}
-📌 ПРОЦЕССЫ
-  Всего:        {{.ProcessCount}}
-  Текущий PID:  {{.CurrentPID}}
-  PPID:         {{.PPID}}
+<b>Процессы и Юзеры:</b>
+├ Процессов: <code>{{.ProcessCount}}</code>
+├ Текущий PID: <code>{{.CurrentPID}}</code>
+└ Пользователи:
+<code>{{.Users}}</code>
 
-📌 ПОЛЬЗОВАТЕЛИ
-{{.Users}}
-📌 ОКРУЖЕНИЕ
-  PATH:         {{.Path}}
-  LANG:         {{.Lang}}
-  TERM:         {{.Term}}
-  SHELL:        {{.Shell}}
-
-📌 ЖЕЛЕЗО
-{{.CPUInfo}}
+<b>Железо:</b>
+<code>{{.CPUInfo}}</code>
 """
 "System_module.Shell_function.Preview" = "Shell"
 "System_module.Shell_function.Message" = "Запуск shell..."
@@ -215,7 +200,12 @@
 "Microphone_module.Description" = "Захват и запись звука с микрофонов."
 
 "Microphone_module.GetMicrophones_function.Preview" = "Получить устройства"
-"Microphone_module.GetMicrophones_function.Success" = "🎙 Доступные микрофоны:\n\n<code>{{.Devices}}</code>"
+"Microphone_module.GetMicrophones_function.Success" = """
+🎙 <b>Доступные микрофоны:</b>
+
+<code>{{.Devices}}</code>
+⚠️ <i>Внимание: Из-за особенностей драйверов в список могут попадать веб-камеры или аудиовходы других устройств.</i>
+"""
 "Microphone_module.GetMicrophones_function.NoDevices" = "❌ Доступные микрофоны не найдены."
 
 "Microphone_module.RecordMicrophone_function.InvalidDeviceID" = "❌ Микрофон с таким индексом не найден."
@@ -231,7 +221,12 @@
 "Camera_module.Description" = "Модуль взаимодействия с веб-камерами."
 
 "Camera_module.GetCameras_function.Preview" = "Получить список камер"
-"Camera_module.GetCameras_function.Success" = "📷 Доступные камеры:\n\n<code>{{.Devices}}</code>"
+"Camera_module.GetCameras_function.Success" = """
+📷 <b>Доступные камеры:</b>
+
+<code>{{.Devices}}</code>
+⚠️ <i>Внимание: В список могут попадать виртуальные камеры, устройства захвата или ТВ-тюнеры.</i>
+"""
 "Camera_module.GetCameras_function.NoDevices" = "❌ Доступные камеры не найдены."
 
 "Camera_module.TakePhoto_function.InvalidDeviceID" = "❌ Камера с таким индексом не найдена."

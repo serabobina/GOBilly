@@ -44,6 +44,15 @@ You need to add the Go `bin` directory to your shell configuration file (e.g., `
    ```bash
    source ~/.bashrc
    ```
+4. Check garble:
+   ```bash
+   garble version
+   ```
+   Exemplary output: 
+   ```bash
+   mvdan.cc/garble v0.16.0
+   ...
+   ```
 
 ### For Windows Users
 You need to add the Go `bin` directory to your System PATH.
@@ -58,6 +67,15 @@ You need to add the Go `bin` directory to your System PATH.
    ```
 
 5. Click **OK** on all windows to save. Restart your terminal (PowerShell or CMD) to apply the changes.
+6. Check garble:
+   ```bash
+   garble version
+   ```
+   Exemplary output: 
+   ```bash
+   mvdan.cc/garble v0.16.0
+   ...
+   ```
 
 ## 4. Run the Builder
 

@@ -23,7 +23,7 @@ func GetBranches(storage storage.CloudStorage, branchManager *branch.Manager) ([
 		return nil, err
 	}
 
-	if err := initStorageStructure(storage); err != nil {
+	if err := InitStorageStructure(storage); err != nil {
 		return nil, err
 	}
 
@@ -40,7 +40,7 @@ func AddBranch(storageInfo *storage.StorageInfo, storage storage.CloudStorage, b
 		return err
 	}
 
-	if err := initStorageStructure(storage); err != nil {
+	if err := InitStorageStructure(storage); err != nil {
 		return err
 	}
 
@@ -212,7 +212,7 @@ func DeleteBranch(storage storage.CloudStorage, branchManager *branch.Manager, b
 		return err
 	}
 
-	if err := initStorageStructure(storage); err != nil {
+	if err := InitStorageStructure(storage); err != nil {
 		return err
 	}
 
@@ -244,7 +244,7 @@ func DeleteBranch(storage storage.CloudStorage, branchManager *branch.Manager, b
 }
 
 func ManageBranch(storage storage.CloudStorage) error {
-	if err := initStorageStructure(storage); err != nil {
+	if err := InitStorageStructure(storage); err != nil {
 		return err
 	}
 

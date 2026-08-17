@@ -7,7 +7,7 @@ import (
 	"os"
 )
 
-func initStorageStructure(storage storage.CloudStorage) error {
+func InitStorageStructure(storage storage.CloudStorage) error {
 
 	exists, err := storage.Exists("branches")
 	if err != nil {

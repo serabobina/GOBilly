@@ -74,7 +74,6 @@ func (y *YandexStorage) ensureParentDirs(remotePath string) error {
 func (y *YandexStorage) Upload(localPath, remotePath string) error {
 	fullRemotePath := y.normalizePath(remotePath)
 
-	// Автоматически создаем все родительские папки перед загрузкой
 	_ = y.ensureParentDirs(fullRemotePath)
 
 	uploadURL, err := y.getUploadLink(fullRemotePath)
@@ -213,7 +212,6 @@ func (y *YandexStorage) mkdirRaw(fullRemotePath string) error {
 	}
 	defer resp.Body.Close()
 
-	// 201 Created — создана, 409 Conflict — уже существует (игнорируем как не ошибку)
 	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusConflict {
 		return fmt.Errorf("failed to mkdir, status: %d", resp.StatusCode)
 	}

@@ -37,6 +37,7 @@ func NewApp() (*App, error) {
 			app.storageFactory = StorageInfo.Factory
 			app.storage = app.storageFactory(constants.StorageRoot, app.storageToken)
 			app.branchManager = branch.NewManager(app.storage)
+
 		}
 	}
 
@@ -255,6 +256,10 @@ func (a *App) setCloudStorage() int {
 	a.storage = a.storageFactory(constants.StorageRoot, a.storageToken)
 
 	a.branchManager = branch.NewManager(a.storage)
+
+	a.storageInfo = &storage
+
+	builder.InitStorageStructure(a.storage)
 
 	cli.SuccessPrefix("Cloud storage token saved...")
 	return 0

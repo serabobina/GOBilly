@@ -1,56 +1,64 @@
 # Quickstart Guide
 
-This guide will walk you through the fastest way to get your first GOBilly agent compiled, deployed, and communicating with your bot. Assuming you have already followed the [Installation Guide](installation.md) and have the builder running[cite: 2].
+This guide covers the fastest way to compile, deploy, and connect your first GOBilly agent. Ensure you have already completed the [Installation Guide](installation.md) and have the builder running.
+
+---
 
 ## Step 1: Configure Cloud Storage
 
-Before compiling an agent, the builder needs a place to store configurations, logs, and compiled binaries[cite: 2]. 
+Before compiling an agent, the builder requires storage for configurations, logs, and compiled binaries.
 
-Launch the builder (`go run cmd/builder/main.go`) and select **4) Set Cloud Storage**. You will be prompted to choose a provider[cite: 2]:
+Launch the builder (`go run cmd/builder/main.go`) and select **4) Set Cloud Storage**. Choose your provider:
 
-*   **For Yandex Disk (Recommended):**
-    You need to generate an OAuth token for the Yandex Disk REST API[cite: 2]. 
-    *Guide: [How to get a Yandex OAuth token](https://oauth.yandex.com/client/new)*[cite: 2]
-*   **For LocalStorage (Debugging only):**
-    This saves files directly to a local `billy_storage/` folder on your machine. Useful for testing the builder without connecting to the cloud[cite: 2].
+* **Yandex Disk (Recommended):** Generate an OAuth token for the Yandex Disk REST API.
+  * Guide: [How to get a Yandex OAuth token](https://oauth.yandex.com/client/new)
+* **LocalStorage (Debugging only):** Saves files directly to a local `billy_storage/` directory. Ideal for testing without external cloud setup.
 
-Enter your token when prompted. The builder will verify it and save it to a local `.session` file[cite: 2].
+Enter your token when prompted. The builder verifies and saves it locally in `.session`.
+
+---
 
 ## Step 2: Prepare Your Bot
 
-You need a bot to act as your Control Channel and your own User ID to become the main administrator. Choose your preferred platform[cite: 2]:
+Create a bot to serve as your Control Channel and retrieve your personal ID:
 
-*   **For Telegram:**
-    1. Go to [@BotFather](https://t.me/BotFather) in Telegram, create a new bot, and save the **Bot Token**[cite: 2].
-    2. Find out your personal **Telegram User ID** (you can use bots like `@userinfobot`). Save this number[cite: 2].
-*   **For VKontakte (VK):**
-    1. See [Guide](builder/vk_bot_setup.md).
+* **Telegram:**
+  1. Open [@BotFather](https://t.me/BotFather) in Telegram, create a new bot, and copy the **Bot Token**.
+  2. Retrieve your numerical **Telegram User ID** (e.g., via `@userinfobot`).
+* **VKontakte (VK):**
+  1. Follow the [VK Bot Setup Guide](builder/vk_bot_setup.md).
+
+---
 
 ## Step 3: Build Your First Agent (Add Branch)
 
-A "Branch" is a specific build of your RAT with its own unique configuration and encryption keys[cite: 2].
+A **Branch** is a build configuration with dedicated encryption keys and storage paths.
 
-1. In the builder's main menu, select **2) Add branch**[cite: 2].
-2. **Enter branch name:** Type a name for your target (unique, e.g., `test_machine_01`)[cite: 2].
-3. **Index of control channel:** Select the platform you prepared in Step 2 (e.g., `Telegram Bot API` or `VK Bot API`)[cite: 2].
-4. **Enter token:** Paste your Bot Token[cite: 2].
-5. **Enter your user ID:** Paste your personal User ID[cite: 2].
-6. The builder will automatically obfuscate, compile the agent for both Windows (`Billy.exe`) and Linux (`Billy`), and upload the final folder directly to your Cloud Storage[cite: 2].
+1. In the builder menu, select **2) Add branch**.
+2. **Enter branch name:** Set a unique target name (e.g., `test_machine_01`).
+3. **Index of control channel:** Select your platform (`Telegram Bot API` or `VK Bot API`).
+4. **Enter token:** Paste your Bot Token.
+5. **Enter your user ID:** Paste your numerical User ID.
+
+The builder automatically obfuscates the source code via `garble`, compiles binaries for Windows (`Billy.exe`) and Linux (`Billy`), and uploads the build to your configured storage.
+
+---
 
 ## Step 4: Deploy the Agent
 
-Once the build is complete, you will obtain the compiled executables (`Billy.exe` for Windows, `Billy` for Linux).
+Once compilation finishes:
 
-1. **Retrieve the Agent:** You can grab the compiled binaries locally from the builder's output directory, or download them from your configured Cloud Storage (inside `billy_storage/branches/<branch_hash>/bin/`).
-   *(Note: BadUSB deployment scripts and direct local payload generation are coming soon!)*
-2. **Execution:** Transfer the executable or deploy your payload to the authorized test machine and run it. 
+1. **Retrieve the Agent:** Copy binaries locally from the output directory or download them from storage at `billy_storage/branches/<branch_hash>/bin/`.
+2. **Execution:** Transfer and run the payload on the target test system.
 
-*Note: The agent runs silently. Upon execution, it will automatically hide itself, establish persistence, and initiate background guard processes*[cite: 2].
+*Note: The agent executes silently in the background, establishing persistence and initiating guard routines.*
+
+---
 
 ## Step 5: Verify Connection
 
-1. Open Telegram or VK and navigate to the bot you configured in Step 2[cite: 2].
-2. Send the command `/start`[cite: 2].
-3. If everything was set up correctly, your bot will reply with a menu and a message confirming: **"RAT is active!"**[cite: 2]
+1. Open Telegram or VK and navigate to your configured bot.
+2. Send the command `/start`.
+3. The bot will respond with the main menu confirming: **"RAT is active!"**
 
-Congratulations! Your GOBilly framework is successfully deployed. Check out the [Modules Reference](modules_reference.md) to learn how to manage the system, capture screens, use the shell, and assign roles to other users[cite: 2].
+Next: refer to the [Modules Reference](modules_reference.md) for detailed commands, role management, and device control.

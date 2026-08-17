@@ -13,7 +13,7 @@ Before you begin, ensure you have the following installed on your system:
 Download the project directly from GitHub using your terminal or command prompt:
 
 ```bash
-git clone [https://github.com/serabobina/GOBilly.git](https://github.com/serabobina/GOBilly.git)
+git clone https://github.com/serabobina/GOBilly.git
 cd GOBilly
 ```
 

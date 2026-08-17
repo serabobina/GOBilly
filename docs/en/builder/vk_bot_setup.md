@@ -13,7 +13,8 @@ To build a bot in VK, you first need to create a public page or a group, as bots
 3. Choose an appropriate type (e.g., **Public page** or **Group**), fill in the name, category, and accept the terms.
 4. Click **Create community**.
 
-> ![Placeholder: Community Creation Page](assets/vk_step1_create_group.png)
+> ![Placeholder: Community Creation Page](assets/guide/vk_bot_setup/vk_step1_create_group.png)
+> ![Placeholder: Community Creation Page](assets/guide/vk_bot_setup/vk_step1_create_group2.png)
 > *Caption: Creating a new community in VK.*
 
 ---
@@ -27,8 +28,8 @@ For a bot to receive and send commands, the messaging feature must be enabled in
 3. Set the Messages status to **Enabled**.
 4. Save the changes.
 
-> ![Placeholder: Enabling Messages Settings](assets/vk_step2_enable_messages.png)
-> *Caption: Enabling community messages in the management settings.*
+<!-- >> ![Placeholder: Enabling Messages Settings](assets/guide/vk_bot_setup/vk_step2_enable_messages.png) -->
+<!-- > *Caption: Enabling community messages in the management settings.* -->
 
 ---
 
@@ -42,8 +43,8 @@ Next, you need to grant the application access to manage messages and generate a
 4. Click **Generate** and confirm the security check if prompted.
 5. Copy your generated **Access Token** and keep it secure. Do not share this token publicly.
 
-> ![Placeholder: API Access and Token Generation](assets/vk_step3_api_token.png)
-> *Caption: Generating the API token with Messages permissions.*
+<!-- > ![Placeholder: API Access and Token Generation](assets/guide/vk_bot_setup/vk_step3_api_token.png) -->
+<!-- > *Caption: Generating the API token with Messages permissions.*-->
 
 ---
 
@@ -55,8 +56,8 @@ GOBilly uses the Long Polling API to receive updates from VK without needing an 
 2. Set the **API version** to the latest stable version (e.g., `5.x` or higher as supported by the application).
 3. Ensure that **Bot capabilities** (Incoming messages) are explicitly enabled.
 
-> ![Placeholder: Long Poll API Settings](assets/vk_step4_longpoll.png)
-> *Caption: Configuring Long Poll API version and enabling bot events.*
+> ![Placeholder: Long Poll API Settings](assets/guide/vk_bot_setup/vk_step4_longpoll.png)
+> *Caption: Configuring Long Poll API version and enabling bot events.* 
 
 ---
 

@@ -1,6 +1,6 @@
-# Installation & Build Guide
+# Installation
 
-This guide covers the prerequisites and steps required to download, configure, and build the GOBilly framework.
+This guide covers the prerequisites and steps required to download and run the GOBilly framework.
 
 ## 1. Prerequisites
 
@@ -68,3 +68,4 @@ To launch the builder, simply run:
 ```bash
 go run cmd/builder/main.go
 ```
+**See [Quick start](quickstart.md).**

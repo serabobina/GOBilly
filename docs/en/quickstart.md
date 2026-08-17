@@ -24,10 +24,7 @@ You need a bot to act as your Control Channel and your own User ID to become the
     1. Go to [@BotFather](https://t.me/BotFather) in Telegram, create a new bot, and save the **Bot Token**[cite: 2].
     2. Find out your personal **Telegram User ID** (you can use bots like `@userinfobot`). Save this number[cite: 2].
 *   **For VKontakte (VK):**
-    1. Create a VK Community (Group)[cite: 2].
-    2. In the group settings (Manage -> API usage -> Access tokens), generate a **Token** with "Messages" permissions. Ensure Bot capabilities (Messages) are enabled in the group settings[cite: 2].
-    *Guide: [Getting a VK API access token](https://dev.vk.com/en/api/access-token/getting-started)*[cite: 2]
-    3. Find out your personal **VK User ID** (it must be your numerical ID, e.g., `123456789`)[cite: 2].
+    1. See [Guide](builder/vk_bot_setup.md).
 
 ## Step 3: Build Your First Agent (Add Branch)
 

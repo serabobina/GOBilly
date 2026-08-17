@@ -40,9 +40,9 @@ GOBilly is an advanced, cross-platform Remote Administration Tool (RAT) and bot 
 ## Preview
 
 <p align="center">
-  <img src="assets/builder.png" height="280" alt="CLI Builder">
-  <img src="assets/bot_1.jpeg" height="280" alt="Bot Control 1">
-  <img src="assets/bot_2.jpeg" height="280" alt="Bot Control 2">
+  <img src="assets/builder.png" height="260" alt="CLI Builder">
+  <img src="assets/bot_1.jpeg" height="260" alt="Bot Control 1">
+  <img src="assets/bot_2.jpeg" height="260" alt="Bot Control 2">
 </p>
 
 ## Documentation

@@ -11,7 +11,7 @@ Before compiling an agent, the builder requires storage for configurations, logs
 Launch the builder (`go run cmd/builder/main.go`) and select **4) Set Cloud Storage**. Choose your provider:
 
 * **Yandex Disk (Recommended):** Generate an OAuth token for the Yandex Disk REST API.
-  * Guide: [How to get a Yandex OAuth token](https://oauth.yandex.com/client/new)
+  * Guide: [How to get a Yandex OAuth token](https://yandex.ru/dev/market/partner-api/doc/en/concepts/api-key)
 * **LocalStorage (Debugging only):** Saves files directly to a local `billy_storage/` directory. Ideal for testing without external cloud setup.
 
 Enter your token when prompted. The builder verifies and saves it locally in `.session`.

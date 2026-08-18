@@ -1,4 +1,4 @@
-# Quickstart Guide
+# Quickstart 
 
 This guide covers the fastest way to compile, deploy, and connect your first GOBilly agent. Ensure you have already completed the [Installation Guide](installation.md) and have the builder running.
 

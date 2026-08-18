@@ -12,9 +12,15 @@
 2. Нажмите **«Создать сообщество»**.
 3. Выберите **«Публичная страница»** или **«Группа»**, заполните основные данные и подтвердите создание.
 
-> ![Страница создания сообщества](assets/guide/vk_bot_setup/vk_step1_create_group.png)
-> ![Страница создания сообщества: Шаг 2](assets/guide/vk_bot_setup/vk_step1_create_group2.png)
-> *Подпись: Создание нового сообщества ВКонтакте.*
+
+<p align="center">
+    <img src="../../../assets/guide/vk_bot_setup/vk_step1_create_group1.png" alt="Страница создания сообщества" width="32%" style="max-width: 48%; height: auto;">
+  <img src="../../../assets/guide/vk_bot_setup/vk_step1_create_group2.png" alt="Страница создания сообщества: Шаг 2" width="32%" style="max-width: 48%; height: auto;">
+  <img src="../../../assets/guide/vk_bot_setup/vk_step1_create_group3.png" alt="Страница создания сообщества: Шаг 3" width="32%" style="max-width: 48%; height: auto;">
+  <br>
+  <em>Создание нового сообщества ВКонтакте.</em>
+</p>
+
 
 ---
 
@@ -43,8 +49,11 @@ GOBilly использует Long Poll API для получения входя�
 2. Выберите последнюю стабильную **версию API** (`5.x` или выше).
 3. Включите **«Возможности ботов»** и настройте подписку на события входящих сообщений.
 
-> ![Настройки Long Poll API](assets/guide/vk_bot_setup/vk_step4_longpoll.png)
-> *Подпись: Настройка версии Long Poll API и включение событий бота.*
+<p align="center">
+<img src="../../../assets/guide/vk_bot_setup/vk_step4_longpoll.png" alt="Страница настройки longpoll">
+<br>
+<em>Настройка версии Long Poll API и включение событий бота.</em>
+</p>
 
 ---
 

@@ -13,7 +13,7 @@
 Загрузите проект напрямую с GitHub с помощью терминала или командной строки:
 
 ```bash
-git clone [https://github.com/serabobina/GOBilly.git](https://github.com/serabobina/GOBilly.git)
+git clone https://github.com/serabobina/GOBilly.git
 cd GOBilly
 ```
 

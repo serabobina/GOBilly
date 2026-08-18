@@ -61,4 +61,4 @@ Once compilation finishes:
 2. Send the command `/start`.
 3. The bot will respond with the main menu confirming: **"RAT is active!"**
 
-Next: refer to the [Modules Reference](modules_reference.md) for detailed commands, role management, and device control.
+Next: refer to the [Modules Reference](agent/modules_reference.md) for detailed commands, role management, and device control.

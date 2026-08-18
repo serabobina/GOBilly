@@ -12,9 +12,13 @@ Bots operate under community permissions rather than personal profiles.
 2. Click **Create community**.
 3. Select **Public page** or **Group**, fill in the basic details, and confirm creation.
 
-> ![Community Creation Page](assets/guide/vk_bot_setup/vk_step1_create_group.png)
-> ![Community Creation Page Step 2](assets/guide/vk_bot_setup/vk_step1_create_group2.png)
-> *Caption: Creating a new community in VK.*
+<p align="center">
+    <img src="../../../assets/guide/vk_bot_setup/vk_step1_create_group1.png" alt="Community creation page" width="32%" style="max-width: 48%; height: auto;">
+  <img src="../../../assets/guide/vk_bot_setup/vk_step1_create_group2.png" alt="Community creation page: Step 2" width="32%" style="max-width: 48%; height: auto;">
+  <img src="../../../assets/guide/vk_bot_setup/vk_step1_create_group3.png" alt="Community creation page: Step 3" width="32%" style="max-width: 48%; height: auto;">
+  <br>
+  <em>Creating a new VKontakte community.</em>
+</p>
 
 ---
 
@@ -43,8 +47,11 @@ GOBilly uses the Long Poll API to receive incoming events without requiring a pu
 2. Select the latest stable **API version** (`5.x` or higher).
 3. Enable **Bot capabilities** and grant event subscriptions for incoming messages.
 
-> ![Long Poll API Settings](assets/guide/vk_bot_setup/vk_step4_longpoll.png)
-> *Caption: Configuring Long Poll API version and enabling bot events.*
+<p align="center">
+<img src="../../../assets/guide/vk_bot_setup/vk_step4_longpoll.png" alt="Longpoll settings page">
+<br>
+<em>Configuring Long Poll API version and enabling bot events.</em>
+</p>
 
 ---
 

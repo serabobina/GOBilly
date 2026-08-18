@@ -64,7 +64,8 @@ GOBilly is a modular, cross-platform Remote Administration Tool (RAT) and bot co
 
 * [Installation Guide](docs/en/installation.md) — Dependencies, environment configuration, and toolchain setup.
 * [Quickstart Guide](docs/en/quickstart.md) — Fast deployment workflow and storage configuration.
-* [Modules & Usage](docs/en/modules_reference.md) — Complete command list, permission structure, and module specifications.
+* [Builder Reference](docs/en/builder/builder_reference.md) — Description of builder functions.
+* [Modules & Usage](docs/en/agent/modules_reference.md) — Complete command list, permission structure, and module specifications.
 
 ---
 

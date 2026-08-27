@@ -12,7 +12,6 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
-	"time"
 )
 
 type linuxScreen struct{}
@@ -97,23 +96,72 @@ func (s *linuxScreen) GetResolution() (width, height int, err error) {
 }
 
 func (s *linuxScreen) Capture() ([]byte, error) {
-	bin, err := getFFmpegPath()
+	tmpFile, err := os.CreateTemp("", "screenshot_*.png")
 	if err != nil {
 		return nil, err
 	}
+	tmpPath := tmpFile.Name()
+	tmpFile.Close()
+	defer os.Remove(tmpPath)
 
-	display := os.Getenv("DISPLAY")
-	if display == "" {
-		display = ":0.0"
+	isWayland := os.Getenv("XDG_SESSION_TYPE") == "wayland"
+
+	if !isWayland {
+		ffmpegBin, err := getFFmpegPath()
+		if err == nil {
+			display := os.Getenv("DISPLAY")
+			if display == "" {
+				display = ":0.0"
+			}
+
+			cmd := exec.Command(ffmpegBin, "-y", "-f", "x11grab", "-i", display, "-vframes", "1", tmpPath)
+			if err := cmd.Run(); err == nil {
+				return os.ReadFile(tmpPath)
+			}
+		}
 	}
 
-	tmpFile := os.TempDir() + "/screenshot_" + strconv.FormatInt(time.Now().UnixNano(), 10) + ".png"
-	defer os.Remove(tmpFile)
-
-	cmd := exec.Command(bin, "-y", "-f", "x11grab", "-i", display, "-vframes", "1", tmpFile)
-	if err := cmd.Run(); err != nil {
-		return nil, err
+	spectacleBin, err := exec.LookPath("spectacle")
+	if err == nil {
+		cmd := exec.Command(spectacleBin, "-b", "-n", "-o", tmpPath)
+		if err := cmd.Run(); err == nil {
+			return os.ReadFile(tmpPath)
+		}
 	}
 
-	return os.ReadFile(tmpFile)
+	grimBin, err := exec.LookPath("grim")
+	if err == nil {
+		cmd := exec.Command(grimBin, tmpPath)
+		if err := cmd.Run(); err == nil {
+			return os.ReadFile(tmpPath)
+		}
+	}
+
+	if !isWayland {
+		scrotBin, err := exec.LookPath("scrot")
+		if err == nil {
+			cmd := exec.Command(scrotBin, "-z", tmpPath)
+			if err := cmd.Run(); err == nil {
+				return os.ReadFile(tmpPath)
+			}
+		}
+
+		maimBin, err := exec.LookPath("maim")
+		if err == nil {
+			cmd := exec.Command(maimBin, tmpPath)
+			if err := cmd.Run(); err == nil {
+				return os.ReadFile(tmpPath)
+			}
+		}
+	}
+
+	gnomeScreenshotBin, err := exec.LookPath("gnome-screenshot")
+	if err == nil {
+		cmd := exec.Command(gnomeScreenshotBin, "-f", tmpPath)
+		if err := cmd.Run(); err == nil {
+			return os.ReadFile(tmpPath)
+		}
+	}
+
+	return nil, fmt.Errorf("all screenshot methods failed")
 }

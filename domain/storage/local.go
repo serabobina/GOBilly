@@ -3,6 +3,8 @@ package storage
 import (
 	"Billy/domain/constants"
 	"Billy/domain/errs"
+	"context"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -42,8 +44,7 @@ func (l *LocalStorage) CheckTokenValid() error {
 	}
 	return nil
 }
-
-func (l *LocalStorage) Upload(localPath, remotePath string) error {
+func (l *LocalStorage) Upload(ctx context.Context, localPath, remotePath string) error {
 	fullPath := filepath.Join(l.Root, remotePath)
 
 	os.MkdirAll(filepath.Dir(fullPath), 0755)
@@ -64,7 +65,7 @@ func (l *LocalStorage) Upload(localPath, remotePath string) error {
 	return err
 }
 
-func (l *LocalStorage) Download(remotePath, localPath string) error {
+func (l *LocalStorage) Download(ctx context.Context, remotePath, localPath string) error {
 	srcPath := filepath.Join(l.Root, remotePath)
 
 	os.MkdirAll(filepath.Dir(localPath), 0755)
@@ -84,7 +85,6 @@ func (l *LocalStorage) Download(remotePath, localPath string) error {
 	_, err = io.Copy(dst, src)
 	return err
 }
-
 func (l *LocalStorage) Delete(path string, permanently bool) error {
 	fullPath := filepath.Join(l.Root, path)
 
@@ -124,7 +124,6 @@ func (l *LocalStorage) CleanTrash() error {
 	trashPath := filepath.Join(l.Root, ".trash")
 	return os.RemoveAll(trashPath)
 }
-
 func (l *LocalStorage) Exists(path string) (bool, error) {
 	fullPath := filepath.Join(l.Root, path)
 	_, err := os.Stat(fullPath)
@@ -167,7 +166,7 @@ func (l *LocalStorage) IsDir(path string) (bool, error) {
 	return fileInfo.IsDir(), nil
 }
 
-func (l *LocalStorage) UploadDir(localDir, remoteDir string) error {
+func (l *LocalStorage) UploadDir(ctx context.Context, localDir, remoteDir string) error {
 	entries, err := os.ReadDir(localDir)
 
 	if err != nil {
@@ -183,16 +182,30 @@ func (l *LocalStorage) UploadDir(localDir, remoteDir string) error {
 				return err
 			}
 
-			if err := l.UploadDir(localPath, remotePath); err != nil {
+			if err := l.UploadDir(ctx, localPath, remotePath); err != nil {
 				return err
 			}
 
 		} else {
-			if err := l.Upload(localPath, remotePath); err != nil {
+			if err := l.Upload(ctx, localPath, remotePath); err != nil {
 				return err
 			}
 		}
 	}
 
 	return nil
+}
+
+func (l *LocalStorage) GetDownloadScript(publicLink string, platform string, dst string) string {
+	script_windows := "copy %s %s"
+	script_linux := "cp %s %s"
+
+	if platform == "windows" {
+		return fmt.Sprintf(script_windows, publicLink, dst)
+	}
+	if platform == "linux" {
+		return fmt.Sprintf(script_linux, publicLink, dst)
+	}
+
+	return ""
 }

@@ -23,7 +23,7 @@
 "Menu_module.Preview" = "🏠 Меню"
 "Menu_module.Description" = "Список всех модулей."
 
-"Menu_module.About_function.Preview" = "О программе"
+"Menu_module.About_function.Preview" = "О проекте"
 "Menu_module.About_function.Message" = """
 <b>Billy RAT Project</b> 
 
@@ -47,6 +47,13 @@
 "Security_module.SelfDelete_function.Preview" = "Самоудаление"
 "Security_module.SelfDelete_function.Documentation" = "Эта функция позволит удалить RAT с ПК.\nЕсли вы уверены, используйте <code>/selfdelete</code>"
 "Security_module.SelfDelete_function.ByeBye" = "Через несколько секунд RAT будет удален с ПК. До новых встреч 🫡."
+
+"Security_module.Update_function.Preview" = "Обновление"
+"Security_module.Update_function.Documentation" = "Если вы хотите обновить программу до более новой версии, следуйте этой инструкции:\n1) Создать новую branch необходимой версии.\n2) Перейти в Branches/имя_ветки/update/\n3) Скопировать содержимое файла имя_ветки_<code>{{.Platform}}</code>_update_script.txt\n4) Отправить этой командой <code>/update xxxxxx</code>, где xxxxxx - содержимое файла. \n\nПосле запуска этой функции программа запланирует установку новой ветки через несколько секунд и самоудалится."
+"Security_module.Update_function.Message" = "Установка новой версии запланирована. Через несколько секунд старая версия RAT будет удалена с ПК."
+"Security_module.Update_function.InvalidScriptError" = "❌ Неправильный скрипт для обновления. Проверьте правильность написания команды. "
+"Security_module.Update_function.ExecuteScriptError" = "❌  Не удалось запустить скрипт: {{.Error}}"
+
 
 "Logs_module.Preview" = "⌛ Логи"
 "Logs_module.Description" = "Проверка логов RAT. Логи хранят системную информацию о работе RAT и автоматически обновляются каждые 2 минуты."
@@ -243,22 +250,21 @@
 "Camera_module.RecordVideo_function.Error" = "❌ Ошибка записи видео: {{.Error}}"
 "Camera_module.RecordVideo_function.FinishedSending" = "✅ Запись видео окончена. Отправка файла..."
 
-"Files_module.Preview" = "Файловый менеджер"
+"Files_module.Preview" = "📁 Файловый менеджер"
 "Files_module.Description" = "Просмотр, выгрузка и загрузка системных файлов"
-"Files_module.Browse_function.Preview" = "Просмотр директорий"
-"Files_module.Browse_function.Path" = "📂 Текущая директория:\n<code>{{.Path}}</code>"
-"Files_module.Download" = "⬇️ Выгрузить в чат"
-"Files_module.Delete" = "❌ Удалить"
-"Files_module.Download.InvalidArgs" = "❌ Использование: /download [url] [путь на ПК]"
-"Files_module.Download.Success" = "✅ Файл успешно загружен по пути: <code>{{.Path}}</code>"
-"Files_module.Upload.InvalidArgs" = "❌ Использование: /upload [путь на ПК]"
-"Files_module.Upload.IsDir" = "❌ Указанный путь является директорией, а не файлом."
-"Files_module.Upload.CloudSuccess" = "✅ Файл слишком большой для отправки напрямую в чат, поэтому он был успешно загружен в облако по пути:\n<code>{{.Path}}</code>"
-"Files_module.Info.InvalidArgs" = "❌ Использование: /fileinfo [путь на ПК]"
-"Files_module.Info.File" = "Файл"
-"Files_module.Info.Directory" = "Директория"
-"Files_module.Error" = "❌ Ошибка: {{.Error}}"
-"Files_module.Info.Message" = """
+
+"Files_module.Download_function.Preview" = "Загрузить на устройство"
+"Files_module.Download_function.Documentation" = "Функция позволяет загрузить файл по ссылке на устройство.\n\nИспользование: <code>/download https://link/for/file /path/to/file</code>, где https://link/for/file - ссылка на файл, /path/to/file - путь к загружаемому файлу."
+"Files_module.Download_function.Success" = "✅ Файл успешно загружен по пути: <code>{{.Path}}</code>"
+
+"Files_module.Upload_function.Preview" = "Выгрузить с утройства"
+"Files_module.Upload_function.Documentation" = "Функция позволяет выгрузить файл с ПК в чат. \nЕсли размер файла превышает допустимый размер, то файл загружается на удаленное хранилище. Доступ к удаленному хранилищу имеется у администратора.\n\nИспользование: <code>/upload /path/to/file</code>, где /path/to/file - путь к выгружаемому файлу."
+"Files_module.Upload_function.InvalidPath" = "❌ Не удается найти указанный путь."
+
+"Files_module.FileInfo_function.Preview" = "Получить информацию о файле"
+"Files_module.FileInfo_function.Documentation" = "Функция позволяет получить информацию о файле.\n\nИспользование: <code>/fileinfo /path/to/file</code>, где /path/to/file - путь к выгружаемому файлу."
+"Files_module.FileInfo_function.Error" = "❌ Не удается получить информацию о файле; {{.Error}}"
+"Files_module.FileInfo_function.Message" = """
 📄 <b>Информация</b>
 
 <b>Имя:</b> <code>{{.Name}}</code>
@@ -268,3 +274,14 @@
 <b>Изменен:</b> {{.Time}}
 <b>Права:</b> <code>{{.Perm}}</code>
 """
+
+"Files_module.Browse_function.Preview" = "Просмотр директорий"
+"Files_module.Browse_function.Path" = "📂 Текущая директория:\n<code>{{.Path}}</code>"
+"Files_module.Browse_function.Delete" = "Удалить"
+"Files_module.Browse_function.DeleteError" = "Не удается удалить файл: {{.Error}}"
+"Files_module.Browse_function.File" = "Файл"
+"Files_module.Browse_function.Directory" = "Директория"
+"Files_module.Browse_function.Upload" = "Файл слишком большой для отправки напрямую в чат, поэтому он будет загружен в облако." 
+"Files_module.Browse_function.UploadError" = "❌ Ошибка выгрузки файла: {{.Error}}"
+"Files_module.Browse_function.UploadSuccess" = "✅ Файл успешно загружен по пути:\n<code>{{.Path}}</code>."
+

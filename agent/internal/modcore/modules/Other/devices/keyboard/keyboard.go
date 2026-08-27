@@ -24,7 +24,7 @@ func GetModule() *handler.Module {
 		Name:          "press_key",
 		Preview:       "Keyboard_module.PressKey_function.Preview",
 		Documentation: "Keyboard_module.PressKey_function.Documentation",
-		Command:       "/presskey",
+		Command:       "/press_key",
 		Handler:       pressKey_function_handler,
 	}
 
@@ -32,7 +32,7 @@ func GetModule() *handler.Module {
 		Name:          "type_text",
 		Preview:       "Keyboard_module.TypeText_function.Preview",
 		Documentation: "Keyboard_module.TypeText_function.Documentation",
-		Command:       "/text",
+		Command:       "/type_text",
 		Handler:       typeText_function_handler,
 	}
 
@@ -40,7 +40,7 @@ func GetModule() *handler.Module {
 		Name:          "block_keyboard",
 		Preview:       "Keyboard_module.BlockKeyboard_function.Preview",
 		Documentation: "Keyboard_module.BlockKeyboard_function.Documentation",
-		Command:       "/block",
+		Command:       "/block_keyboard",
 		Handler:       blockKeyboard_function_handler,
 	}
 

@@ -41,7 +41,10 @@ func NewDependencies() (*Dependencies, error) {
 
 	StorageLogger := logger.NewStorageWriter(Config, CloudStorage)
 
-	ControlChannel := Config.ControlChannelFactory(Config.ControlChannelToken)
+	ControlChannel := Config.ControlChannelFactory(controlChannel.ControlChannelConfig{
+		Token:    Config.ControlChannelToken,
+		ProxyURL: Settings.Get().General.ProxyURL,
+	})
 
 	deps := &Dependencies{
 		Config:         Config,

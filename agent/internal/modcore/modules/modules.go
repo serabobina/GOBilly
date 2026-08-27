@@ -15,6 +15,7 @@ import (
 	"Billy/agent/internal/modcore/modules/Other/devices/microphone"
 	"Billy/agent/internal/modcore/modules/Other/devices/mouse"
 	"Billy/agent/internal/modcore/modules/Other/devices/screen"
+	"Billy/agent/internal/modcore/modules/Other/files"
 	"Billy/agent/internal/modcore/modules/Other/system"
 	"Billy/domain/controlChannel"
 	"context"
@@ -34,6 +35,7 @@ func Init(h *handler.Handler) {
 	logsModule := logs.GetModule()
 	usersModule := users.GetModule()
 	systemModule := system.GetModule()
+	filesModule := files.GetModule()
 
 	rootModule.AddChildModule(menuModule)
 	menuModule.AddChildModule(devicesModule)
@@ -47,6 +49,7 @@ func Init(h *handler.Handler) {
 	securityModule.AddChildModule(logsModule)
 	securityModule.AddChildModule(usersModule)
 	menuModule.AddChildModule(systemModule)
+	menuModule.AddChildModule(filesModule)
 
 	h.Registry.RootModule = rootModule
 
@@ -63,6 +66,7 @@ func Init(h *handler.Handler) {
 	h.Registry.RegisterModule(logsModule)
 	h.Registry.RegisterModule(usersModule)
 	h.Registry.RegisterModule(systemModule)
+	h.Registry.RegisterModule(filesModule)
 
 	InitIndependents(h)
 }

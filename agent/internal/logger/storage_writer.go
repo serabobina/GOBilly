@@ -7,6 +7,7 @@ import (
 	"Billy/domain/storage"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -133,7 +134,8 @@ func (w *StorageWriter) compressAndUpload(data []byte, filename string) error {
 		return err
 	}
 
-	return w.storage.Upload(tmpUpload.Name(), remotePath)
+	ctx := context.Background()
+	return w.storage.Upload(ctx, tmpUpload.Name(), remotePath)
 }
 
 func (w *StorageWriter) Close() error {
@@ -169,7 +171,8 @@ func (w *StorageWriter) GetLogContent(filename string) ([]byte, error) {
 	defer os.Remove(tmpFile.Name())
 	defer tmpFile.Close()
 
-	if err := w.storage.Download(remotePath, tmpFile.Name()); err != nil {
+	ctx := context.Background()
+	if err := w.storage.Download(ctx, remotePath, tmpFile.Name()); err != nil {
 		return nil, fmt.Errorf("failed to download log file: %w", err)
 	}
 

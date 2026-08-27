@@ -3,6 +3,7 @@ package branch
 import (
 	"Billy/domain/errs"
 	"Billy/domain/storage"
+	"context"
 	"encoding/json"
 	"os"
 	"time"
@@ -25,7 +26,8 @@ func (m *Manager) GetBranches() ([]*Branch, error) {
 	defer os.Remove(tmpFile.Name())
 	tmpFile.Close()
 
-	if err := m.storage.Download("config.json", tmpFile.Name()); err != nil {
+	ctx := context.Background()
+	if err := m.storage.Download(ctx, "config.json", tmpFile.Name()); err != nil {
 		return nil, err
 	}
 
@@ -132,5 +134,6 @@ func (m *Manager) save(branches []*Branch) error {
 
 	tmpFile.Close()
 
-	return m.storage.Upload(tmpFile.Name(), "config.json")
+	ctx := context.Background()
+	return m.storage.Upload(ctx, tmpFile.Name(), "config.json")
 }

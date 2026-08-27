@@ -4,6 +4,7 @@ import (
 	"Billy/domain/constants"
 	"Billy/domain/storage"
 	"Billy/internal/session"
+	"context"
 	"os"
 )
 
@@ -36,8 +37,8 @@ func InitStorageStructure(storage storage.CloudStorage) error {
 		}
 
 		tmpFile.Close()
-
-		if err := storage.Upload(tmpFile.Name(), constants.MainConfigFile); err != nil {
+		ctx := context.Background()
+		if err := storage.Upload(ctx, tmpFile.Name(), constants.MainConfigFile); err != nil {
 			return err
 		}
 	}

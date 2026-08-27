@@ -2,6 +2,7 @@ package storage
 
 import (
 	"Billy/domain/errs"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -46,7 +47,7 @@ func (y *YandexStorage) CheckTokenValid() error {
 	req, _ := http.NewRequest("GET", "https://cloud-api.yandex.net/v1/disk/", nil)
 	req.Header.Set("Authorization", "OAuth "+y.Token)
 
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := &http.Client{Timeout: 20 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil || resp.StatusCode != http.StatusOK {
 		return errs.ErrStorageTokenInvalid
@@ -71,7 +72,7 @@ func (y *YandexStorage) ensureParentDirs(remotePath string) error {
 	return nil
 }
 
-func (y *YandexStorage) Upload(localPath, remotePath string) error {
+func (y *YandexStorage) Upload(ctx context.Context, localPath, remotePath string) error {
 	fullRemotePath := y.normalizePath(remotePath)
 
 	_ = y.ensureParentDirs(fullRemotePath)
@@ -87,7 +88,7 @@ func (y *YandexStorage) Upload(localPath, remotePath string) error {
 	}
 	defer file.Close()
 
-	req, err := http.NewRequest("PUT", uploadURL, file)
+	req, err := http.NewRequestWithContext(ctx, "PUT", uploadURL, file)
 	if err != nil {
 		return err
 	}
@@ -111,7 +112,7 @@ func (y *YandexStorage) getUploadLink(remotePath string) (string, error) {
 	req, _ := http.NewRequest("GET", apiURL, nil)
 	req.Header.Set("Authorization", "OAuth "+y.Token)
 
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := &http.Client{Timeout: 20 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", err
@@ -132,14 +133,17 @@ func (y *YandexStorage) getUploadLink(remotePath string) (string, error) {
 	return result.Href, nil
 }
 
-func (y *YandexStorage) Download(remotePath, localPath string) error {
+func (y *YandexStorage) Download(ctx context.Context, remotePath, localPath string) error {
 	fullRemotePath := y.normalizePath(remotePath)
 
 	apiURL := fmt.Sprintf("https://cloud-api.yandex.net/v1/disk/resources/download?path=%s", url.QueryEscape(fullRemotePath))
-	req, _ := http.NewRequest("GET", apiURL, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", apiURL, nil)
+	if err != nil {
+		return err
+	}
 	req.Header.Set("Authorization", "OAuth "+y.Token)
 
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
 		return err
@@ -157,13 +161,20 @@ func (y *YandexStorage) Download(remotePath, localPath string) error {
 		return err
 	}
 
-	fileResp, err := http.Get(result.Href)
+	fileReq, err := http.NewRequestWithContext(ctx, "GET", result.Href, nil)
+	if err != nil {
+		return err
+	}
+
+	fileResp, err := client.Do(fileReq)
 	if err != nil {
 		return err
 	}
 	defer fileResp.Body.Close()
 
-	os.MkdirAll(filepath.Dir(localPath), 0755)
+	if err := os.MkdirAll(filepath.Dir(localPath), 0755); err != nil {
+		return err
+	}
 	out, err := os.Create(localPath)
 	if err != nil {
 		return err
@@ -181,7 +192,7 @@ func (y *YandexStorage) Delete(path string, permanently bool) error {
 	req, _ := http.NewRequest("DELETE", apiURL, nil)
 	req.Header.Set("Authorization", "OAuth "+y.Token)
 
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := &http.Client{Timeout: 20 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
 		return err
@@ -205,7 +216,7 @@ func (y *YandexStorage) mkdirRaw(fullRemotePath string) error {
 	req, _ := http.NewRequest("PUT", apiURL, nil)
 	req.Header.Set("Authorization", "OAuth "+y.Token)
 
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := &http.Client{Timeout: 20 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
 		return err
@@ -226,7 +237,7 @@ func (y *YandexStorage) ListDir(path string) ([]string, error) {
 	req, _ := http.NewRequest("GET", apiURL, nil)
 	req.Header.Set("Authorization", "OAuth "+y.Token)
 
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := &http.Client{Timeout: 20 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -264,7 +275,7 @@ func (y *YandexStorage) Exists(path string) (bool, error) {
 	req, _ := http.NewRequest("GET", apiURL, nil)
 	req.Header.Set("Authorization", "OAuth "+y.Token)
 
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := &http.Client{Timeout: 20 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
 		return false, err
@@ -275,17 +286,128 @@ func (y *YandexStorage) Exists(path string) (bool, error) {
 }
 
 func (y *YandexStorage) IsFile(path string) (bool, error) {
-	return y.Exists(path)
+	fullRemotePath := y.normalizePath(path)
+	apiURL := fmt.Sprintf("https://cloud-api.yandex.net/v1/disk/resources?path=%s", url.QueryEscape(fullRemotePath))
+
+	req, _ := http.NewRequest("GET", apiURL, nil)
+	req.Header.Set("Authorization", "OAuth "+y.Token)
+
+	client := &http.Client{Timeout: 20 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return false, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return false, nil
+	}
+
+	var result struct {
+		Type string `json:"type"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return false, err
+	}
+
+	return result.Type == "file", nil
 }
 
 func (y *YandexStorage) IsDir(path string) (bool, error) {
-	return y.Exists(path)
+	fullRemotePath := y.normalizePath(path)
+	apiURL := fmt.Sprintf("https://cloud-api.yandex.net/v1/disk/resources?path=%s", url.QueryEscape(fullRemotePath))
+
+	req, _ := http.NewRequest("GET", apiURL, nil)
+	req.Header.Set("Authorization", "OAuth "+y.Token)
+
+	client := &http.Client{Timeout: 20 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return false, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return false, nil
+	}
+
+	var result struct {
+		Type string `json:"type"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return false, err
+	}
+
+	return result.Type == "dir", nil
 }
 
-func (y *YandexStorage) GetPublicLink(path string) (string, error) { return "", nil }
-func (y *YandexStorage) CleanTrash() error                         { return nil }
+func (y *YandexStorage) GetPublicLink(path string) (string, error) {
+	fullRemotePath := y.normalizePath(path)
+	escapedPath := url.QueryEscape(fullRemotePath)
+	client := &http.Client{Timeout: 20 * time.Second}
 
-func (y *YandexStorage) UploadDir(localDir, remoteDir string) error {
+	publishURL := fmt.Sprintf("https://cloud-api.yandex.net/v1/disk/resources/publish?path=%s", escapedPath)
+	pubReq, _ := http.NewRequest("PUT", publishURL, nil)
+	pubReq.Header.Set("Authorization", "OAuth "+y.Token)
+
+	pubResp, err := client.Do(pubReq)
+	if err != nil {
+		return "", fmt.Errorf("publish request failed: %w", err)
+	}
+	defer pubResp.Body.Close()
+
+	if pubResp.StatusCode != http.StatusOK && pubResp.StatusCode != http.StatusAccepted {
+		return "", fmt.Errorf("failed to publish, status: %d", pubResp.StatusCode)
+	}
+
+	metaURL := fmt.Sprintf("https://cloud-api.yandex.net/v1/disk/resources?path=%s", escapedPath)
+	metaReq, _ := http.NewRequest("GET", metaURL, nil)
+	metaReq.Header.Set("Authorization", "OAuth "+y.Token)
+
+	metaResp, err := client.Do(metaReq)
+	if err != nil {
+		return "", fmt.Errorf("meta request failed: %w", err)
+	}
+	defer metaResp.Body.Close()
+
+	if metaResp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("failed to get metadata, status: %d", metaResp.StatusCode)
+	}
+
+	var result struct {
+		PublicURL string `json:"public_url"`
+	}
+	if err := json.NewDecoder(metaResp.Body).Decode(&result); err != nil {
+		return "", fmt.Errorf("failed to decode response: %w", err)
+	}
+
+	if result.PublicURL == "" {
+		return "", fmt.Errorf("public url is empty in response")
+	}
+
+	return result.PublicURL, nil
+}
+
+func (y *YandexStorage) CleanTrash() error {
+	apiURL := "https://cloud-api.yandex.net/v1/disk/trash/resources"
+
+	req, _ := http.NewRequest("DELETE", apiURL, nil)
+	req.Header.Set("Authorization", "OAuth "+y.Token)
+
+	client := &http.Client{Timeout: 20 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusAccepted {
+		return fmt.Errorf("failed to clean trash, status: %d", resp.StatusCode)
+	}
+	return nil
+}
+
+func (y *YandexStorage) UploadDir(ctx context.Context, localDir, remoteDir string) error {
 	entries, err := os.ReadDir(localDir)
 	if err != nil {
 		return err
@@ -298,14 +420,29 @@ func (y *YandexStorage) UploadDir(localDir, remoteDir string) error {
 		remotePath := filepath.Join(remoteDir, entry.Name())
 
 		if entry.IsDir() {
-			if err := y.UploadDir(localPath, remotePath); err != nil {
+			if err := y.UploadDir(ctx, localPath, remotePath); err != nil {
 				return err
 			}
 		} else {
-			if err := y.Upload(localPath, remotePath); err != nil {
+			if err := y.Upload(ctx, localPath, remotePath); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+func (y *YandexStorage) GetDownloadScript(publicLink string, platform string, dst string) string {
+	escapedLink := url.QueryEscape(publicLink)
+
+	script_linux := `curl -sL "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=%s" | grep -oP '"href":"\K[^"]+' | xargs -I {} wget -q -O %s "{}"`
+	script_windows := `$u=(Invoke-RestMethod 'https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=%s').href; Invoke-WebRequest -Uri $u -OutFile '%s'`
+
+	if platform == "linux" {
+		return fmt.Sprintf(script_linux, escapedLink, dst)
+	}
+	if platform == "windows" {
+		return fmt.Sprintf(script_windows, escapedLink, dst)
+	}
+	return ""
 }

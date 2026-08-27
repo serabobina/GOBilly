@@ -10,6 +10,8 @@ import (
 	"Billy/internal/cli"
 	"Billy/internal/session"
 	"fmt"
+	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -121,6 +123,8 @@ func (a *App) addBranch() int {
 		return 0
 	}
 
+	branchName = validBranchName(branchName)
+
 	cli.Info("\nAvailable control channels:")
 	for i, cc := range controlChannel.AvailableControlChannels {
 		cli.ColorPrintf("%d) ", cli.CyanColor, i+1)
@@ -162,9 +166,38 @@ func (a *App) addBranch() int {
 		return 0
 	}
 
+	var proxyURL string
+	useProxy, err := cli.AskYesNo("Do you want to use a proxy for this channel?")
+	if err != nil {
+		cli.ErrorPrefix("Failed to read input: " + err.Error())
+		return 0
+	}
+
+	if useProxy {
+		cli.InfoPrefix("Proxy format: http://user:password@ip:port or http://ip:port")
+
+		checkProxyURL := func(input string) (bool, error) {
+			input = strings.TrimSpace(input)
+			if input == "" {
+				return false, nil
+			}
+			u, err := url.Parse(input)
+			if err != nil || u.Scheme == "" || u.Host == "" {
+				return false, nil
+			}
+			return u.Scheme == "http" || u.Scheme == "https" || u.Scheme == "socks5", nil
+		}
+
+		proxyURL, err = cli.GetInputWithCheck("Enter proxy URL: ", "Invalid proxy format. Try again: ", checkProxyURL)
+		if err != nil {
+			cli.ErrorPrefix("Failed to get proxy URL: " + err.Error())
+			return 0
+		}
+	}
+
 	cli.InfoPrefix("Adding branch...")
 
-	err = builder.AddBranch(a.storageInfo, a.storage, a.branchManager, branchName, controlChannelInfo, controlChannelToken, userID)
+	err = builder.AddBranch(a.storageInfo, a.storage, a.branchManager, branchName, controlChannelInfo, controlChannelToken, userID, proxyURL)
 	if err != nil {
 		cli.ErrorPrefix("Error creating branch: " + err.Error())
 		cli.InfoPrefix("Restoring branch...")
@@ -174,6 +207,19 @@ func (a *App) addBranch() int {
 	cli.SuccessPrefix("Branch successfully created.")
 
 	return 0
+}
+
+func validBranchName(branchName string) string {
+	reg := regexp.MustCompile(`(?i)[^a-zа-я0-9_]`)
+
+	sanitized := reg.ReplaceAllString(branchName, "_")
+
+	runes := []rune(sanitized)
+	if len(runes) > 100 {
+		return string(runes[:100])
+	}
+
+	return sanitized
 }
 
 func (a *App) deleteBranch() int {
@@ -191,16 +237,6 @@ func (a *App) deleteBranch() int {
 	}
 
 	cli.SuccessPrefix(fmt.Sprintf("Branch '%s' successfully deleted.", branch.Name))
-	return 0
-}
-
-func (a *App) manageBranch() int {
-	cli.InfoPrefix("Managing branch...")
-
-	if err := builder.ManageBranch(a.storage); err != nil {
-		cli.ErrorPrefix("Failed to manage branch: " + err.Error())
-	}
-
 	return 0
 }
 

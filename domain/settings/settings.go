@@ -4,6 +4,7 @@ import (
 	"Billy/domain/constants"
 	"Billy/domain/encryption"
 	"Billy/domain/storage"
+	"context"
 	"encoding/json"
 	"os"
 	"sync"
@@ -25,6 +26,7 @@ type GeneralSettings struct {
 	Language   string `json:"language"`
 	Keylogger  int    `json:"keylogger"`
 	MainUserID string `json:"main_user_id"`
+	ProxyURL   string `json:"proxy_url"`
 }
 
 type UserSettings struct {
@@ -78,7 +80,8 @@ func (s *Settings) Load() error {
 	defer os.Remove(tmpFile.Name())
 	tmpFile.Close()
 
-	if err := s.storage.Download(constants.BranchConfigFile, tmpFile.Name()); err != nil {
+	ctx := context.Background()
+	if err := s.storage.Download(ctx, constants.BranchConfigFile, tmpFile.Name()); err != nil {
 		return err
 	}
 
@@ -133,7 +136,8 @@ func (s *Settings) saveLocked() error {
 		return err
 	}
 
-	if err := s.storage.Upload(tmpFile.Name(), constants.BranchConfigFile); err != nil {
+	ctx := context.Background()
+	if err := s.storage.Upload(ctx, tmpFile.Name(), constants.BranchConfigFile); err != nil {
 		return err
 	}
 

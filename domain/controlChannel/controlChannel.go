@@ -5,6 +5,11 @@ import (
 	"errors"
 )
 
+type ControlChannelConfig struct {
+	Token    string
+	ProxyURL string // "http://ip:port" or "http://user:pass@ip:port"
+}
+
 type CallbackDataChan chan CallbackData
 type CommandDataChan chan CommandData
 type TextDataChan chan TextData
@@ -76,7 +81,7 @@ type ControlChannel interface {
 	GetPaginationLimit() int
 	GetMaxFileSize() int64
 }
-type ControlChannelFactory func(token string) ControlChannel
+type ControlChannelFactory func(cfg ControlChannelConfig) ControlChannel
 
 type ControlChannelInfo struct {
 	Name        string

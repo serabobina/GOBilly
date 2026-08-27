@@ -9,6 +9,7 @@ import (
 	"math/rand"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -35,19 +36,31 @@ type vkPayload struct {
 	Cmd string `json:"cmd"`
 }
 
-func NewVKControlChannel(token string) (*VKControlChannel, error) {
-	vk := api.NewVK(token)
+func NewVKControlChannel(cfg ControlChannelConfig) (*VKControlChannel, error) {
+	vk := api.NewVK(cfg.Token)
+
+	if cfg.ProxyURL != "" {
+		proxyURL, err := url.Parse(cfg.ProxyURL)
+		if err != nil {
+			return nil, fmt.Errorf("invalid proxy url: %w", err)
+		}
+		vk.Client = &http.Client{
+			Transport: &http.Transport{
+				Proxy: http.ProxyURL(proxyURL),
+			},
+		}
+	}
+
 	_, err := vk.GroupsGetByID(nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create VK bot: %w", err)
 	}
 
 	return &VKControlChannel{
-		token: token,
+		token: cfg.Token,
 		vk:    vk,
 	}, nil
 }
-
 func sanitizeHTML(text string) string {
 	replacer := strings.NewReplacer(
 		"<b>", "", "</b>", "",
@@ -218,7 +231,7 @@ func createTempFile(data []byte, forceExt string) (string, error) {
 	return tmpPath, err
 }
 
-func uploadMultipartFile(filePath string, fieldName string, uploadURL string) ([]byte, error) {
+func (v *VKControlChannel) uploadMultipartFile(filePath string, fieldName string, uploadURL string) ([]byte, error) {
 	file, err := os.Open(filePath)
 	if err != nil {
 		return nil, err
@@ -242,8 +255,8 @@ func uploadMultipartFile(filePath string, fieldName string, uploadURL string) ([
 	}
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 
-	client := &http.Client{Timeout: 60 * time.Second}
-	resp, err := client.Do(req)
+	v.vk.Client.Timeout = 60 * time.Second
+	resp, err := v.vk.Client.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -276,7 +289,7 @@ func (v *VKControlChannel) uploadDocTemp(msg MediaMessage, docType string, force
 		return err
 	}
 
-	respBody, err := uploadMultipartFile(tmpPath, "file", uploadServer.UploadURL)
+	respBody, err := v.uploadMultipartFile(tmpPath, "file", uploadServer.UploadURL)
 	if err != nil {
 		return err
 	}
@@ -347,7 +360,7 @@ func (v *VKControlChannel) SendPhoto(msg MediaMessage) error {
 		return err
 	}
 
-	respBody, err := uploadMultipartFile(tmpPath, "photo", uploadServer.UploadURL)
+	respBody, err := v.uploadMultipartFile(tmpPath, "photo", uploadServer.UploadURL)
 	if err != nil {
 		return err
 	}
@@ -480,8 +493,8 @@ func (v *VKControlChannel) Stop() error {
 var VKControlChannelInfo = ControlChannelInfo{
 	Name:        "VK Bot API",
 	Description: "VKontakte Group Bot control channel",
-	Factory: func(token string) ControlChannel {
-		ch, err := NewVKControlChannel(token)
+	Factory: func(cfg ControlChannelConfig) ControlChannel {
+		ch, err := NewVKControlChannel(cfg)
 		if err != nil {
 			panic(err)
 		}

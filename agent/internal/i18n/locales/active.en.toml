@@ -239,22 +239,22 @@ To change language, use buttons below."""
 "Camera_module.RecordVideo_function.Error" = "❌ Video recording error: {{.Error}}"
 "Camera_module.RecordVideo_function.FinishedSending" = "✅ Video recording complete. Sending file..."
 
-"Files_module.Preview" = "File Manager"
-"Files_module.Description" = "Browse, upload, and download system files"
-"Files_module.Browse_function.Preview" = "Browse Directories"
-"Files_module.Browse_function.Path" = "📂 Current directory:\n<code>{{.Path}}</code>"
-"Files_module.Download" = "⬇️ Download to chat"
-"Files_module.Delete" = "❌ Delete"
-"Files_module.Download.InvalidArgs" = "❌ Usage: /download [url] [path on PC]"
-"Files_module.Download.Success" = "✅ File successfully saved to: <code>{{.Path}}</code>"
-"Files_module.Upload.InvalidArgs" = "❌ Usage: /upload [path on PC]"
-"Files_module.Upload.IsDir" = "❌ The specified path is a directory, not a file."
-"Files_module.Upload.CloudSuccess" = "✅ The file is too large to send directly to the chat, so it was successfully uploaded to the cloud at:\n<code>{{.Path}}</code>"
-"Files_module.Info.InvalidArgs" = "❌ Usage: /fileinfo [path on PC]"
-"Files_module.Info.File" = "File"
-"Files_module.Info.Directory" = "Directory"
-"Files_module.Error" = "❌ Error: {{.Error}}"
-"Files_module.Info.Message" = """
+
+"Files_module.Preview" = "📁 File manager"
+"Files_module.Description" = "View, download and upload system files"
+
+"Files_module.Download_function.Preview" = "Download to device"
+"Files_module.Download_function.Documentation" = "This function allows you to download a file from a link to the device.\n\nUsage: <code>/download https://link/for/file /path/to/file</code>, where https://link/for/file is the file URL, /path/to/file is the path to save the file."
+"Files_module.Download_function.Success" = "✅ File successfully downloaded to: <code>{{.Path}}</code>"
+
+"Files_module.Upload_function.Preview" = "Upload from device"
+"Files_module.Upload_function.Documentation" = "This function allows you to upload a file from the PC to the chat.\nIf the file size exceeds the allowed limit, the file is uploaded to remote storage. Access to remote storage is available to the administrator.\n\nUsage: <code>/upload /path/to/file</code>, where /path/to/file is the path to the file to upload."
+"Files_module.Upload_function.InvalidPath" = "❌ Unable to find the specified path."
+
+"Files_module.FileInfo_function.Preview" = "Get file information"
+"Files_module.FileInfo_function.Documentation" = "This function allows you to get information about a file.\n\nUsage: <code>/fileinfo /path/to/file</code>, where /path/to/file is the path to the file."
+"Files_module.FileInfo_function.Error" = "❌ Unable to get file information: {{.Error}}"
+"Files_module.FileInfo_function.Message" = """
 📄 <b>Information</b>
 
 <b>Name:</b> <code>{{.Name}}</code>
@@ -264,3 +264,13 @@ To change language, use buttons below."""
 <b>Modified:</b> {{.Time}}
 <b>Permissions:</b> <code>{{.Perm}}</code>
 """
+
+"Files_module.Browse_function.Preview" = "Browse directories"
+"Files_module.Browse_function.Path" = "📂 Current directory:\n<code>{{.Path}}</code>"
+"Files_module.Browse_function.Delete" = "Delete"
+"Files_module.Browse_function.DeleteError" = "Unable to delete file: {{.Error}}"
+"Files_module.Browse_function.File" = "File"
+"Files_module.Browse_function.Directory" = "Directory"
+"Files_module.Browse_function.Upload" = "The file is too large to send directly to the chat, so it will be uploaded to the cloud."
+"Files_module.Browse_function.UploadError" = "❌ File upload error: {{.Error}}"
+"Files_module.Browse_function.UploadSuccess" = "✅ File successfully uploaded from:\n<code>{{.Path}}</code>."

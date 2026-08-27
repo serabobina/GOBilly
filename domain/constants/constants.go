@@ -38,11 +38,16 @@ func getCacheDir() string {
 	return filepath.Join(os.Getenv("HOME"), ".cache")
 }
 
+func getTempDir() string {
+	return os.TempDir()
+}
+
 var (
 	HomeDir      = getHomeDir()
 	AppdataDir   = getAppDataDir()
 	LocalAppData = getLocalAppDataDir()
 	CacheDir     = getCacheDir()
+	TempDir      = getTempDir()
 
 	StorageRoot = "billy_storage/"
 	BranchesDir = "branches/"
@@ -54,9 +59,8 @@ var (
 	SessionFile      = ".session"
 	AgentDir         = "agent/"
 
-	EnctyptionKeysFile = "encryption_keys.json"
-	AgentMainFile      = AgentDir + "cmd/main.go"
-	AgentInjectedPath  = "Billy/agent/internal/injected"
+	AgentMainFile     = AgentDir + "cmd/main.go"
+	AgentInjectedPath = "Billy/agent/internal/injected"
 
 	AgentFileNameWindows = "Billy.exe"
 	AgentFileNameLinux   = "Billy"
@@ -78,4 +82,18 @@ var (
 	FFmpegName_Windows = "ffmpeg.exe"
 	FFmpegPath_Windows = filepath.Join(FFmpegDir_Windows, FFmpegName_Windows)
 	FFmpegURL_Windows  = "https://github.com/eugeneware/ffmpeg-static/releases/latest/download/ffmpeg-win32-x64"
+
+	SaveDir = "Branches/"
+
+	SaveBadUSBDir  = "BadUSB/"
+	SaveBadUSBName = "%s_%s_badusb_script.txt"
+	SaveBadUSBPath = filepath.Join(SaveBadUSBDir, SaveBadUSBName)
+
+	SaveBinDir         = "bin/"
+	SaveBinPathLinux   = filepath.Join(SaveBinDir, AgentFileNameLinux)
+	SaveBinPathWindows = filepath.Join(SaveBinDir, AgentFileNameWindows)
+
+	SaveUpdateScriptsDir  = "update/"
+	SaveUpdateScriptsName = "%s_%s_update_script.txt"
+	SaveUpdateScriptsPath = filepath.Join(SaveUpdateScriptsDir, SaveUpdateScriptsName)
 )

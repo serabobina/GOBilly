@@ -3,7 +3,10 @@ package controlChannel
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 	"sync"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
@@ -18,14 +21,28 @@ type TelegramControlChannel struct {
 	running bool
 }
 
-func NewTelegramControlChannel(token string) (*TelegramControlChannel, error) {
-	bot, err := tgbotapi.NewBotAPI(token)
+func NewTelegramControlChannel(cfg ControlChannelConfig) (*TelegramControlChannel, error) {
+	client := &http.Client{}
+
+	fmt.Println("Proxy: ", cfg.ProxyURL)
+
+	if cfg.ProxyURL != "" {
+		proxyURL, err := url.Parse(cfg.ProxyURL)
+		if err != nil {
+			return nil, fmt.Errorf("invalid proxy url: %w", err)
+		}
+		client.Transport = &http.Transport{
+			Proxy: http.ProxyURL(proxyURL),
+		}
+	}
+
+	bot, err := tgbotapi.NewBotAPIWithClient(cfg.Token, tgbotapi.APIEndpoint, client)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create telegram bot: %w", err)
 	}
 
 	return &TelegramControlChannel{
-		token: token,
+		token: cfg.Token,
 		bot:   bot,
 	}, nil
 }
@@ -104,7 +121,13 @@ func (t *TelegramControlChannel) EditMessage(msgID string, msg Message) error {
 	}
 
 	_, err = t.bot.Send(editMsg)
-	return err
+	if err != nil {
+		if strings.Contains(err.Error(), "message is not modified") {
+			return nil
+		}
+		return err
+	}
+	return nil
 }
 
 func (t *TelegramControlChannel) DeleteMessage(msgID string, chatID string) error {
@@ -407,8 +430,8 @@ var TelegramControlChannelInfo = ControlChannelInfo{
 	Factory:     TelegramControlChannelFactory,
 }
 
-func TelegramControlChannelFactory(token string) ControlChannel {
-	ch, err := NewTelegramControlChannel(token)
+func TelegramControlChannelFactory(cfg ControlChannelConfig) ControlChannel {
+	ch, err := NewTelegramControlChannel(cfg)
 	if err != nil {
 		panic(err)
 	}

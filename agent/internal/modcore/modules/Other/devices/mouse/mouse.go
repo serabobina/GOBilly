@@ -30,7 +30,7 @@ func GetModule() *handler.Module {
 		Name:          "move_cursor",
 		Preview:       "Mouse_module.MoveCursor_function.Preview",
 		Documentation: "Mouse_module.MoveCursor_function.Documentation",
-		Command:       "/move",
+		Command:       "/move_cursor",
 		Handler:       moveCursor_function_handler,
 	}
 
@@ -68,7 +68,7 @@ func GetModule() *handler.Module {
 		Name:          "freeze_mouse",
 		Preview:       "Mouse_module.FreezeMouse_function.Preview",
 		Documentation: "Mouse_module.FreezeMouse_function.Documentation",
-		Command:       "/freeze",
+		Command:       "/freeze_mouse",
 		Handler:       freezeMouse_function_handler,
 	}
 

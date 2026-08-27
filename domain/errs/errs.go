@@ -29,4 +29,6 @@ var (
 	ErrMITREPersistenceAllMethodsFailed = errors.New("all methods failed")
 
 	ErrDeviceControllerFFmpegNotFound = errors.New("ffmpeg not found")
+
+	ErrUpdateScriptsInvalidScript = errors.New("invalid update script")
 )

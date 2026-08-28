@@ -30,10 +30,11 @@ ENTER
 func GetBadUSBScript(storage storage.CloudStorage, link, platform string) string {
 	installation_script := GetInstallationScript(storage, link, platform)
 
+	badUSB_script := badUSB_script_linux
 	if platform == "windows" {
-		return fmt.Sprintf(badUSB_script_windows, installation_script)
+		badUSB_script = badUSB_script_windows
 	}
 
-	return fmt.Sprintf(badUSB_script_linux, installation_script)
+	return fmt.Sprintf(badUSB_script, installation_script)
 
 }

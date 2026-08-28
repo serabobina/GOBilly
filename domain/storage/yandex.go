@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -35,8 +36,8 @@ func YandexStorageFactory(root, token string) CloudStorage {
 
 func (y *YandexStorage) GetToken() string { return y.Token }
 
-func (y *YandexStorage) normalizePath(path string) string {
-	fullPath := filepath.ToSlash(filepath.Join(y.Root, path))
+func (y *YandexStorage) normalizePath(filePath string) string {
+	fullPath := path.Clean(path.Join(y.Root, filepath.ToSlash(filePath)))
 	if !strings.HasPrefix(fullPath, "/") {
 		fullPath = "/" + fullPath
 	}
@@ -52,11 +53,13 @@ func (y *YandexStorage) CheckTokenValid() error {
 	if err != nil || resp.StatusCode != http.StatusOK {
 		return errs.ErrStorageTokenInvalid
 	}
+	defer resp.Body.Close()
+
 	return nil
 }
 
 func (y *YandexStorage) ensureParentDirs(remotePath string) error {
-	dir := filepath.Dir(remotePath)
+	dir := path.Dir(remotePath)
 	if dir == "." || dir == "/" || dir == "" {
 		return nil
 	}

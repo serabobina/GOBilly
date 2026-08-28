@@ -8,24 +8,23 @@ import (
 )
 
 var (
-	linux_update_script   = "(sleep 20 && %s) &"
-	windows_update_script = "start \"\" /b cmd /c \"timeout /t 60 /nobreak > nul & start /b %s\""
+	update_script_linux   = "(sleep 20 && %s) &"
+	update_script_windows = "start \"\" /b cmd /c \"timeout /t 60 /nobreak > nul & start /b %s\""
 	start                 = "[START]"
 	end                   = "[END]"
 )
 
-func GetUpdateScript(storage storage.CloudStorage, link, platform string) string {
+func GetUpdateData(storage storage.CloudStorage, link, platform string) string {
 	installation_script := GetInstallationScript(storage, link, platform)
 
-	sample_time_script := linux_update_script
+	update_script := update_script_linux
 	if platform == "windows" {
-		sample_time_script = windows_update_script
-		installation_script = validateScript(installation_script)
+		update_script = update_script_windows
 	}
 
-	installation_script = fmt.Sprintf(sample_time_script, installation_script)
+	update_script = wrapWithBase64(fmt.Sprintf(update_script, installation_script), platform)
 
-	update_script_with_marks := base64.StdEncoding.EncodeToString([]byte(fmt.Sprintf("%s%s%s", start, installation_script, end)))
+	update_script_with_marks := base64.StdEncoding.EncodeToString([]byte(fmt.Sprintf("%s%s%s", start, update_script, end)))
 
 	return update_script_with_marks
 

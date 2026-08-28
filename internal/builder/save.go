@@ -140,8 +140,8 @@ func saveUpdateScripts(branch *branch.Branch, updateScriptsDir string, storage s
 		return err
 	}
 
-	scriptInstallationLinux := scripts.GetUpdateScript(storage, publicLinkLinux, "linux")
-	scriptInstallationWindows := scripts.GetUpdateScript(storage, publicLinkWindows, "windows")
+	scriptInstallationLinux := scripts.GetUpdateData(storage, publicLinkLinux, "linux")
+	scriptInstallationWindows := scripts.GetUpdateData(storage, publicLinkWindows, "windows")
 
 	dstFile, err := os.Create(outputPathLinux)
 	if err != nil {

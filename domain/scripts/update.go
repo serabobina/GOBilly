@@ -9,7 +9,7 @@ import (
 
 var (
 	update_script_linux   = "(sleep 20 && %s) &"
-	update_script_windows = "start \"\" /b cmd /c \"timeout /t 60 /nobreak > nul & start /b %s\""
+	update_script_windows = `Start-Process cmd.exe -ArgumentList "/c start-sleep -seconds 60; Start-Process '%s'" -WindowStyle Hidden`
 	start                 = "[START]"
 	end                   = "[END]"
 )

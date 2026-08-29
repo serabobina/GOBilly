@@ -10,19 +10,22 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 )
 
 func Run() {
+	os.WriteFile(filepath.Join(os.Getenv("TEMP"), "1.txt"), []byte("1"), 0644)
 	//if !virtualization.New().Check() {
 	//	os.Exit(0)
 	//}
 
 	if !persistence.New().CheckExists() {
+		os.WriteFile(filepath.Join(os.Getenv("TEMP"), "i.txt"), []byte("i"), 0644)
 		selfInstalling()
 		os.Exit(0)
 	}
 
-	fmt.Println("Launched...")
+	os.WriteFile(filepath.Join(os.Getenv("TEMP"), "launched.txt"), []byte("1"), 0644)
 
 	//func() {
 	//	defer func() {
@@ -39,30 +42,35 @@ func Run() {
 	//	_ = deps
 	//}()
 
+	os.WriteFile(filepath.Join(os.Getenv("TEMP"), "2.txt"), []byte("1"), 0644)
+
 	deps, err := dependencies.NewDependencies()
 	if err != nil {
 		fmt.Println(err.Error())
+		os.WriteFile(filepath.Join(os.Getenv("TEMP"), "e.txt"), []byte(err.Error()), 0644)
 		return
 	}
 
-	fmt.Println("1")
+	os.WriteFile(filepath.Join(os.Getenv("TEMP"), "3.txt"), []byte("1"), 0644)
 
 	defer deps.Close()
 
 	guardprocesses.New().BackgroundTasks()
 
-	fmt.Println("2")
+	os.WriteFile(filepath.Join(os.Getenv("TEMP"), "4.txt"), []byte("1"), 0644)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
 	modCoreService := modcore.New(deps)
 
-	fmt.Println("3")
+	os.WriteFile(filepath.Join(os.Getenv("TEMP"), "5.txt"), []byte("1"), 0644)
 
 	slog.Info("Starting ModCore subsystem...")
+	os.WriteFile(filepath.Join(os.Getenv("TEMP"), "6.txt"), []byte("1"), 0644)
 	if err := modCoreService.Start(ctx); err != nil {
-		fmt.Printf("Critical error in ModCore: %v", err)
+		fmt.Printf("Critical error in ModCore: %s", err.Error())
+		os.WriteFile(filepath.Join(os.Getenv("TEMP"), "e.txt"), []byte(err.Error()), 0644)
 		slog.Error(fmt.Sprintf("Critical error in ModCore: %v", err))
 	}
 }

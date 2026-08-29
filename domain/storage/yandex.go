@@ -37,10 +37,15 @@ func YandexStorageFactory(root, token string) CloudStorage {
 func (y *YandexStorage) GetToken() string { return y.Token }
 
 func (y *YandexStorage) normalizePath(filePath string) string {
-	fullPath := path.Clean(path.Join(y.Root, filepath.ToSlash(filePath)))
+	root := filepath.ToSlash(y.Root)
+	file := filepath.ToSlash(filePath)
+
+	fullPath := path.Clean(path.Join(root, file))
+
 	if !strings.HasPrefix(fullPath, "/") {
 		fullPath = "/" + fullPath
 	}
+
 	return fullPath
 }
 

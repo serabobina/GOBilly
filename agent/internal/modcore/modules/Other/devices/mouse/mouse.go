@@ -222,7 +222,6 @@ func freezeMouse_function_handler(ctx context.Context, h *handler.Handler, deps 
 		Text: i18n.Tf("Mouse_module.FreezeMouse_function.Success", map[string]string{
 			"Seconds": fmt.Sprintf("%d", seconds),
 		}),
-		ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
 	})
 
 	if err != nil {

@@ -146,15 +146,15 @@
 "Keyboard_module.Description" = "Модуль управления физической и виртуальной клавиатурой."
 
 "Keyboard_module.PressKey_function.Preview" = "Нажатие клавиш"
-"Keyboard_module.PressKey_function.Documentation" = "Используйте <code>/presskey alt+shift</code> или <code>/presskey ctrl+c</code> для имитации нажатия сочетаний клавиш."
+"Keyboard_module.PressKey_function.Documentation" = "Используйте <code>/press_key alt+shift</code> или <code>/press_key ctrl+c</code> для имитации нажатия сочетаний клавиш."
 "Keyboard_module.PressKey_function.Success" = "✅ Выполнено нажатие: <code>{{.Keys}}</code>"
 
 "Keyboard_module.TypeText_function.Preview" = "Ввод текста"
-"Keyboard_module.TypeText_function.Documentation" = "Используйте <code>/text Ваш текст</code> для ввода текста на целевой машине."
+"Keyboard_module.TypeText_function.Documentation" = "Используйте <code>/type_text Ваш текст</code> для ввода текста на целевой машине."
 "Keyboard_module.TypeText_function.Success" = "✅ Текст успешно введен: <code>{{.Text}}</code>"
 
 "Keyboard_module.BlockKeyboard_function.Preview" = "Заблокировать"
-"Keyboard_module.BlockKeyboard_function.Documentation" = "Используйте <code>/block 10</code> для временной блокировки клавиатуры (от 1 до 180 секунд)."
+"Keyboard_module.BlockKeyboard_function.Documentation" = "Используйте <code>/block_keyboard 10</code> для временной блокировки клавиатуры (от 1 до 180 секунд)."
 "Keyboard_module.BlockKeyboard_function.InvalidDuration" = "❌ Укажите корректную длительность блокировки в секундах (от 1 до 180)."
 "Keyboard_module.BlockKeyboard_function.Success" = "🔒 Клавиатура заблокирована на {{.Seconds}} сек."
 "Keyboard_module.BlockKeyboard_function.Error" = "❌ Ошибка блокировки клавиатуры: {{.Error}}"
@@ -167,7 +167,7 @@
 "Mouse_module.GetCoords_function.Success" = "📍 Текущие координаты курсора: X: <code>{{.X}}</code>, Y: <code>{{.Y}}</code>"
 
 "Mouse_module.MoveCursor_function.Preview" = "Переместить курсор"
-"Mouse_module.MoveCursor_function.Documentation" = "Используйте <code>/move 500 300</code> для перемещения курсора по координатам X и Y."
+"Mouse_module.MoveCursor_function.Documentation" = "Используйте <code>/move_cursor 500 300</code> для перемещения курсора по координатам X и Y."
 "Mouse_module.MoveCursor_function.Success" = "🎯 Курсор перемещен в координаты: X: <code>{{.X}}</code>, Y: <code>{{.Y}}</code>"
 
 "Mouse_module.LeftClick_function.Preview" = "ЛКМ клик"
@@ -186,7 +186,7 @@
 "Mouse_module.MouseUp_function.Success" = "👆 Левая кнопка мыши отпущена"
 
 "Mouse_module.FreezeMouse_function.Preview" = "Заморозить"
-"Mouse_module.FreezeMouse_function.Documentation" = "Используйте <code>/freeze 10</code> для заморозки курсора мыши (от 1 до 180 секунд)."
+"Mouse_module.FreezeMouse_function.Documentation" = "Используйте <code>/freeze_mouse 10</code> для заморозки курсора мыши (от 1 до 180 секунд)."
 "Mouse_module.FreezeMouse_function.InvalidDuration" = "❌ Укажите корректную длительность заморозки в секундах (от 1 до 180)."
 "Mouse_module.FreezeMouse_function.Success" = "🧊 Курсор мыши заморожен на {{.Seconds}} сек."
 "Mouse_module.FreezeMouse_function.Error" = "❌ Ошибка блокировки курсора мыши: {{.Error}}"

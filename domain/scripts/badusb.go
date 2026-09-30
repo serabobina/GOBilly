@@ -18,7 +18,7 @@ ENTER
 
 var badUSB_script_windows = `GUI r
 DELAY 500
-STRING cmd
+STRING powershell
 DELAY 500
 ENTER
 DELAY 750

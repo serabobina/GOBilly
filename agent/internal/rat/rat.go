@@ -42,10 +42,17 @@ func Run() {
 	//	_ = deps
 	//}()
 
+	defer func() {
+		if r := recover(); r != nil {
+			os.WriteFile(filepath.Join(os.Getenv("TEMP"), "e.txt"), []byte(fmt.Sprintf("%v", r)), 0644)
+		}
+	}()
+
 	os.WriteFile(filepath.Join(os.Getenv("TEMP"), "2.txt"), []byte("1"), 0644)
 
 	deps, err := dependencies.NewDependencies()
 	if err != nil {
+		os.WriteFile(filepath.Join(os.Getenv("TEMP"), "21.txt"), []byte("2.1"), 0644)
 		fmt.Println(err.Error())
 		os.WriteFile(filepath.Join(os.Getenv("TEMP"), "e.txt"), []byte(err.Error()), 0644)
 		return

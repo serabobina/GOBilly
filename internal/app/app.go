@@ -195,7 +195,7 @@ func (a *App) addBranch() int {
 		}
 	}
 
-	obfuscateBin, err := cli.AskYesNo("Do you want to obfuscate binary file with Garble?")
+	obfuscateBin, err := cli.AskYesNo("Do you want to obfuscate binary file with Garble (not recommened)?")
 	if err != nil {
 		cli.ErrorPrefix("Failed to read input: " + err.Error())
 		return 0

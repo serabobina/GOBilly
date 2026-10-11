@@ -21,11 +21,22 @@ type CallbackEntry struct {
 	ExpiresAt time.Time
 }
 
+type TextCapture struct {
+	Handler TextHandler
+	Once    bool
+}
+
+type FileCapture struct {
+	Handler FileHandler
+	Once    bool
+}
+
 type Registry struct {
 	mu           sync.RWMutex
 	callbacks    map[string]CallbackEntry
 	commands     map[string]Command
-	textCaptures map[string]TextHandler
+	textCaptures map[string]TextCapture
+	fileCaptures map[string]FileCapture
 	RootModule   *Module
 }
 
@@ -33,7 +44,8 @@ func NewRegistry() *Registry {
 	r := &Registry{
 		callbacks:    make(map[string]CallbackEntry),
 		commands:     make(map[string]Command),
-		textCaptures: make(map[string]TextHandler),
+		textCaptures: make(map[string]TextCapture),
+		fileCaptures: make(map[string]FileCapture),
 	}
 	go r.startGC()
 	return r
@@ -165,10 +177,13 @@ func (r *Registry) RegisterCallbackFunction(cf *CallbackFunction) {
 	r.RegisterCallback(c)
 }
 
-func (r *Registry) StartTextCapture(chatID string, handler TextHandler) {
+func (r *Registry) StartTextCapture(chatID string, handler TextHandler, once bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.textCaptures[chatID] = handler
+	r.textCaptures[chatID] = TextCapture{
+		Handler: handler,
+		Once:    once,
+	}
 }
 
 func (r *Registry) StopTextCapture(chatID string) {
@@ -178,8 +193,36 @@ func (r *Registry) StopTextCapture(chatID string) {
 }
 
 func (r *Registry) GetTextCapture(chatID string) (TextHandler, bool) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	handler, exists := r.textCaptures[chatID]
-	return handler, exists
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	capture, exists := r.textCaptures[chatID]
+	if exists && capture.Once {
+		delete(r.textCaptures, chatID)
+	}
+	return capture.Handler, exists
+}
+
+func (r *Registry) StartFileCapture(chatID string, handler FileHandler, once bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.fileCaptures[chatID] = FileCapture{
+		Handler: handler,
+		Once:    once,
+	}
+}
+
+func (r *Registry) StopFileCapture(chatID string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.fileCaptures, chatID)
+}
+
+func (r *Registry) GetFileCapture(chatID string) (FileHandler, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	capture, exists := r.fileCaptures[chatID]
+	if exists && capture.Once {
+		delete(r.fileCaptures, chatID)
+	}
+	return capture.Handler, exists
 }

@@ -23,6 +23,7 @@ type Callback struct {
 type CommandHandler func(ctx context.Context, h *Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData) error
 type CallbackHandler func(ctx context.Context, h *Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error
 type TextHandler func(ctx context.Context, h *Handler, deps *dependencies.Dependencies, td controlChannel.TextData) error
+type FileHandler func(ctx context.Context, h *Handler, deps *dependencies.Dependencies, fd controlChannel.FileData) error
 
 type InvokeData struct {
 	IsCallback bool

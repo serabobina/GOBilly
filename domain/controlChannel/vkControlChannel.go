@@ -61,6 +61,7 @@ func NewVKControlChannel(cfg ControlChannelConfig) (*VKControlChannel, error) {
 		vk:    vk,
 	}, nil
 }
+
 func sanitizeHTML(text string) string {
 	replacer := strings.NewReplacer(
 		"<b>", "", "</b>", "",
@@ -224,6 +225,7 @@ func buildVKKeyboard(markup *ReplyMarkup) string {
 	bytes, _ := json.Marshal(k)
 	return string(bytes)
 }
+
 func createTempFile(data []byte, forceExt string) (string, error) {
 	fileName := fmt.Sprintf("vk_media_%d%s", time.Now().UnixNano(), forceExt)
 	tmpPath := filepath.Join(os.TempDir(), fileName)
@@ -401,7 +403,33 @@ func (v *VKControlChannel) SendPhoto(msg MediaMessage) error {
 	return err
 }
 
-func (v *VKControlChannel) Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan, textDataChan TextDataChan) error {
+func (v *VKControlChannel) GetFileBytes(fileID string) ([]byte, error) {
+	b := params.NewDocsGetByIDBuilder()
+	b.Docs([]string{fileID})
+
+	docs, err := v.vk.DocsGetByID(b.Params)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get doc info: %w", err)
+	}
+	if len(docs) == 0 {
+		return nil, fmt.Errorf("document not found: %s", fileID)
+	}
+
+	docURL := docs[0].URL
+	if docURL == "" {
+		return nil, fmt.Errorf("document download url is empty")
+	}
+
+	resp, err := v.vk.Client.Get(docURL)
+	if err != nil {
+		return nil, fmt.Errorf("failed to download doc: %w", err)
+	}
+	defer resp.Body.Close()
+
+	return io.ReadAll(resp.Body)
+}
+
+func (v *VKControlChannel) Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan, textDataChan TextDataChan, fileDataChan FileDataChan) error {
 	v.mu.Lock()
 	if v.running {
 		v.mu.Unlock()
@@ -422,47 +450,11 @@ func (v *VKControlChannel) Run(ctx context.Context, callbackDataChan CallbackDat
 	}
 
 	lp.MessageNew(func(_ context.Context, obj events.MessageNewObject) {
-		msg := obj.Message
-		if strings.HasPrefix(msg.Text, "/") {
-			parts := strings.Fields(msg.Text)
-			args := ""
-			if len(parts) > 1 {
-				args = strings.Join(parts[1:], " ")
-			}
-			commandDataChan <- CommandData{
-				Name:      strings.TrimPrefix(parts[0], "/"),
-				Args:      args,
-				ChatID:    strconv.Itoa(msg.PeerID),
-				MessageID: strconv.Itoa(msg.ConversationMessageID),
-				FromUser:  strconv.Itoa(msg.FromID),
-				Raw:       msg.Text,
-			}
-		} else {
-			textDataChan <- TextData{
-				Text:      msg.Text,
-				ChatID:    strconv.Itoa(msg.PeerID),
-				MessageID: strconv.Itoa(msg.ConversationMessageID),
-				FromUser:  strconv.Itoa(msg.FromID),
-			}
-		}
+		v.handleMessage(obj, commandDataChan, textDataChan, fileDataChan)
 	})
 
 	lp.MessageEvent(func(_ context.Context, obj events.MessageEventObject) {
-		var payload vkPayload
-		json.Unmarshal(obj.Payload, &payload)
-
-		callbackDataChan <- CallbackData{
-			Name:      payload.Cmd,
-			ChatID:    strconv.Itoa(obj.PeerID),
-			MessageID: strconv.Itoa(obj.ConversationMessageID),
-			FromUser:  strconv.Itoa(obj.UserID),
-		}
-
-		v.vk.MessagesSendMessageEventAnswer(api.Params{
-			"event_id": obj.EventID,
-			"user_id":  obj.UserID,
-			"peer_id":  obj.PeerID,
-		})
+		v.handleCallback(obj, callbackDataChan)
 	})
 
 	go func() {
@@ -471,6 +463,88 @@ func (v *VKControlChannel) Run(ctx context.Context, callbackDataChan CallbackDat
 	}()
 
 	return lp.Run()
+}
+
+func (v *VKControlChannel) handleMessage(obj events.MessageNewObject, commandDataChan CommandDataChan, textDataChan TextDataChan, fileDataChan FileDataChan) {
+	msg := obj.Message
+
+	if len(msg.Attachments) > 0 {
+		for _, attach := range msg.Attachments {
+			if attach.Type == "doc" {
+				fd := FileData{
+					FileID:    fmt.Sprintf("%d_%d", attach.Doc.OwnerID, attach.Doc.ID),
+					FileName:  attach.Doc.Title,
+					FileSize:  attach.Doc.Size,
+					ChatID:    strconv.Itoa(msg.PeerID),
+					MessageID: strconv.Itoa(msg.ConversationMessageID),
+					FromUser:  strconv.Itoa(msg.FromID),
+				}
+				select {
+				case <-v.ctx.Done():
+					return
+				case fileDataChan <- fd:
+					return
+				}
+			}
+		}
+	}
+
+	if strings.HasPrefix(msg.Text, "/") {
+		parts := strings.Fields(msg.Text)
+		args := ""
+		if len(parts) > 1 {
+			args = strings.Join(parts[1:], " ")
+		}
+		cd := CommandData{
+			Name:      strings.TrimPrefix(parts[0], "/"),
+			Args:      args,
+			ChatID:    strconv.Itoa(msg.PeerID),
+			MessageID: strconv.Itoa(msg.ConversationMessageID),
+			FromUser:  strconv.Itoa(msg.FromID),
+			Raw:       msg.Text,
+		}
+		select {
+		case <-v.ctx.Done():
+			return
+		case commandDataChan <- cd:
+		}
+	} else if msg.Text != "" {
+		td := TextData{
+			Text:      msg.Text,
+			ChatID:    strconv.Itoa(msg.PeerID),
+			MessageID: strconv.Itoa(msg.ConversationMessageID),
+			FromUser:  strconv.Itoa(msg.FromID),
+		}
+		select {
+		case <-v.ctx.Done():
+			return
+		case textDataChan <- td:
+		}
+	}
+}
+
+func (v *VKControlChannel) handleCallback(obj events.MessageEventObject, callbackDataChan CallbackDataChan) {
+	var payload vkPayload
+	json.Unmarshal(obj.Payload, &payload)
+
+	cd := CallbackData{
+		Name:      payload.Cmd,
+		ChatID:    strconv.Itoa(obj.PeerID),
+		MessageID: strconv.Itoa(obj.ConversationMessageID),
+		FromUser:  strconv.Itoa(obj.UserID),
+	}
+
+	v.vk.MessagesSendMessageEventAnswer(api.Params{
+		"event_id": obj.EventID,
+		"user_id":  obj.UserID,
+		"peer_id":  obj.PeerID,
+	})
+
+	select {
+	case <-v.ctx.Done():
+		return
+	case callbackDataChan <- cd:
+	}
 }
 
 func (v *VKControlChannel) GetPaginationLimit() int {

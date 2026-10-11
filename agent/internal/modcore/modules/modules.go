@@ -2,6 +2,7 @@ package modules
 
 import (
 	"Billy/agent/internal/dependencies"
+	"Billy/agent/internal/i18n"
 	"Billy/agent/internal/modcore/handler"
 	"Billy/agent/internal/modcore/modules/Main/menu"
 	"Billy/agent/internal/modcore/modules/Main/root"
@@ -78,5 +79,32 @@ func InitIndependents(h *handler.Handler) {
 			return deps.ControlChannel.DeleteMessage(cd.MessageID, cd.ChatID)
 		},
 	}
+	cancelTextCaptureFunc := &handler.CallbackFunction{
+		Name: "menu:canceltextcapture",
+		Handler: func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+			h.Registry.StopTextCapture(cd.ChatID)
+			deps.ControlChannel.DeleteMessage(cd.MessageID, cd.ChatID)
+
+			return deps.ControlChannel.SendMessage(controlChannel.Message{
+				ChatID: cd.ChatID,
+				Text:   i18n.T("Handler.Capture.Exited"),
+			})
+		},
+	}
+	cancelFileCaptureFunc := &handler.CallbackFunction{
+		Name: "menu:cancelfilecapture",
+		Handler: func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
+			h.Registry.StopFileCapture(cd.ChatID)
+			deps.ControlChannel.DeleteMessage(cd.MessageID, cd.ChatID)
+
+			return deps.ControlChannel.SendMessage(controlChannel.Message{
+				ChatID: cd.ChatID,
+				Text:   i18n.T("Handler.Capture.Exited"),
+			})
+		},
+	}
+
 	h.Registry.RegisterCallbackFunction(closeFunc)
+	h.Registry.RegisterCallbackFunction(cancelTextCaptureFunc)
+	h.Registry.RegisterCallbackFunction(cancelFileCaptureFunc)
 }

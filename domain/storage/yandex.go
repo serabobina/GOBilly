@@ -443,8 +443,8 @@ func (y *YandexStorage) UploadDir(ctx context.Context, localDir, remoteDir strin
 func (y *YandexStorage) GetDownloadScript(publicLink string, platform string, dst string) string {
 	escapedLink := url.QueryEscape(publicLink)
 
-	script_linux := `curl -sL "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=%s" | grep -oP '"href":"\K[^"]+' | xargs -I {} wget -q -O %s "{}"`
-	script_windows := `$u=(Invoke-RestMethod 'https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=%s').href; Invoke-WebRequest -Uri $u -OutFile '%s'`
+	script_linux := `curl -sL "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=%s" | grep -oP '"href":"\K[^"]+' | xargs -I {} wget -q -O /tmp/%s "{}"`
+	script_windows := `$u=(Invoke-RestMethod 'https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=%s').href; Invoke-WebRequest -Uri $u -OutFile "$env:TEMP\%s"`
 
 	if platform == "linux" {
 		return fmt.Sprintf(script_linux, escapedLink, dst)

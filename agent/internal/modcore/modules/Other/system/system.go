@@ -176,17 +176,26 @@ func getEnvVar(key, def string) string {
 
 func shell_function_callback_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData, cf *handler.CallbackFunction) error {
 	if err := deps.ControlChannel.EditMessage(cd.MessageID, controlChannel.Message{
-		ChatID:      cd.ChatID,
-		Text:        i18n.T("System_module.Shell_function.Message"),
-		ReplyMarkup: utils.GetDefaultKeyboard(cf.Parent.BackName),
+		ChatID: cd.ChatID,
+		Text:   i18n.T("System_module.Shell_function.Started"),
+		ReplyMarkup: &controlChannel.ReplyMarkup{
+			Buttons: []controlChannel.Button{
+				utils.GetCancelTextCaptureButton(),
+			},
+		},
 	}); err != nil {
 		return err
 	}
-	return utils.Start_capturing(h, deps, cd.ChatID, i18n.T(cf.Preview), shell_commands_handlerfunc)
+
+	h.Registry.StartTextCapture(cd.ChatID, func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, td controlChannel.TextData) error {
+		return shell_commands_handlerfunc(ctx, h, deps, td)
+	}, false)
+
+	return nil
 }
 
 func shell_commands_handlerfunc(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, td controlChannel.TextData) error {
-	res, err := deps.DevicesController.Shell.Execute(ctx, td.Text)
+	res, err := deps.DevicesController.Shell.Execute(ctx, td.Text, true, false)
 
 	text := res
 	if err != nil {

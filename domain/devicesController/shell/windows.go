@@ -16,22 +16,31 @@ func newShellController() ShellController {
 	return &windowsShell{}
 }
 
-func (s *windowsShell) Execute(ctx context.Context, command string) (string, error) {
+func (s *windowsShell) Execute(ctx context.Context, command string, out bool, newProcess bool) (string, error) {
 	script := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " + command
 
 	cmd := exec.CommandContext(ctx, "powershell", "-NoProfile", "-Command", script)
 	cmd.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
-
-	out, err := cmd.CombinedOutput()
-
-	validUTF8String := strings.ToValidUTF8(string(out), "")
-	validUTF8String = strings.ReplaceAll(validUTF8String, "\r", "")
-
-	if err != nil {
-		validUTF8String = cleanPowerShellError(validUTF8String)
+	if newProcess {
+		cmd.SysProcAttr = &windows.SysProcAttr{
+			HideWindow:    true,
+			CreationFlags: windows.CREATE_NEW_PROCESS_GROUP,
+		}
 	}
 
-	return validUTF8String, err
+	if out {
+		out, err := cmd.CombinedOutput()
+
+		validUTF8String := strings.ToValidUTF8(string(out), "")
+		validUTF8String = strings.ReplaceAll(validUTF8String, "\r", "")
+
+		if err != nil {
+			validUTF8String = cleanPowerShellError(validUTF8String)
+		}
+
+		return validUTF8String, err
+	}
+	return "", cmd.Start()
 }
 
 func cleanPowerShellError(errStr string) string {

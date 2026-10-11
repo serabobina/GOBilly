@@ -142,28 +142,6 @@ func Install_ffmpeg(deps *dependencies.Dependencies, ChatID string) error {
 	return nil
 }
 
-func Start_capturing(h *handler.Handler, deps *dependencies.Dependencies, ChatID string, preview string, th handler.TextHandler) error {
-	if _, exists := h.Registry.GetTextCapture(ChatID); exists {
-		return deps.ControlChannel.SendMessage(controlChannel.Message{
-			ChatID: ChatID,
-			Text:   i18n.T("Handler.CapturingHasAlreadyBeenStarted"),
-		})
-	}
-
-	if err := deps.ControlChannel.SendMessage(controlChannel.Message{
-		ChatID: ChatID,
-		Text: i18n.Tf("Handler.Capture.Started", map[string]string{
-			"Preview": preview,
-		}),
-	}); err != nil {
-		return err
-	}
-
-	h.Registry.StartTextCapture(ChatID, th)
-
-	return nil
-}
-
 func BuildPagination(h *handler.Handler, deps *dependencies.Dependencies, allButtons []controlChannel.Button, limit int, page int, stateKey string, renderFunc func(page int) error) []controlChannel.Button {
 	start := page * limit
 	end := start + limit
@@ -205,4 +183,20 @@ func BuildPagination(h *handler.Handler, deps *dependencies.Dependencies, allBut
 
 	result = append(result, navButtons...)
 	return result
+}
+
+func GetCancelTextCaptureButton() controlChannel.Button {
+	btn := controlChannel.Button{
+		Name:    "menu:canceltextcapture",
+		Preview: i18n.T("Common.Cancel"),
+	}
+	return btn
+}
+
+func GetCancelFileCaptureButton() controlChannel.Button {
+	btn := controlChannel.Button{
+		Name:    "menu:cancelfilecapture",
+		Preview: i18n.T("Common.Cancel"),
+	}
+	return btn
 }

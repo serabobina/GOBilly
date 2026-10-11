@@ -3,6 +3,7 @@ package controlChannel
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -301,7 +302,31 @@ func (t *TelegramControlChannel) SendPhoto(msg MediaMessage) error {
 	return err
 }
 
-func (t *TelegramControlChannel) Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan, textDataChan TextDataChan) error {
+func (t *TelegramControlChannel) GetFileBytes(fileID string) ([]byte, error) {
+	fileURL, err := t.bot.GetFileDirectURL(fileID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get file url: %w", err)
+	}
+
+	req, err := http.NewRequest("GET", fileURL, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	resp, err := t.bot.Client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to download file: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("bad status code on download: %d", resp.StatusCode)
+	}
+
+	return io.ReadAll(resp.Body)
+}
+
+func (t *TelegramControlChannel) Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan, textDataChan TextDataChan, fileDataChan FileDataChan) error {
 	t.mu.Lock()
 	if t.running {
 		t.mu.Unlock()
@@ -340,15 +365,32 @@ func (t *TelegramControlChannel) Run(ctx context.Context, callbackDataChan Callb
 				t.handleCallback(update.CallbackQuery, callbackDataChan)
 			}
 			if update.Message != nil {
-				t.handleMessage(update.Message, commandDataChan, textDataChan)
+				t.handleMessage(update.Message, commandDataChan, textDataChan, fileDataChan)
 			}
 		}
 	}
 }
 
-func (t *TelegramControlChannel) handleMessage(message *tgbotapi.Message, commandDataChan CommandDataChan, textDataChan TextDataChan) {
+func (t *TelegramControlChannel) handleMessage(message *tgbotapi.Message, commandDataChan CommandDataChan, textDataChan TextDataChan, fileDataChan FileDataChan) {
 	if message == nil {
 		return
+	}
+
+	if message.Document != nil {
+		fd := FileData{
+			FileID:    message.Document.FileID,
+			FileName:  message.Document.FileName,
+			FileSize:  message.Document.FileSize,
+			ChatID:    fmt.Sprintf("%d", message.Chat.ID),
+			MessageID: fmt.Sprintf("%d", message.MessageID),
+			FromUser:  fmt.Sprintf("%d", message.From.ID),
+		}
+		select {
+		case <-t.ctx.Done():
+			return
+		case fileDataChan <- fd:
+			return
+		}
 	}
 
 	if message.IsCommand() {

@@ -11,7 +11,7 @@ var (
 	exit_script_linux   = "%s; exit"
 	exit_script_windows = "%s; exit"
 
-	base64_script_linux   = "echo \"%s\" | base64 -d | bash"
+	base64_script_linux   = "echo %s | base64 -d | bash"
 	base64_script_windows = "powershell -NoProfile -EncodedCommand %s"
 
 	backgoundWithExit_linux_script   = `%s`
@@ -39,9 +39,8 @@ func runInBackgroungWithExit(script string, platform string) string {
 	if platform == "windows" {
 		payloadB64 := encodeToBase64(script, platform)
 		launcher := fmt.Sprintf(backgoundWithExit_windows_script, payloadB64)
-		launcherB64 := encodeToBase64(launcher, platform)
 		return fmt.Sprintf(exit_script_windows,
-			fmt.Sprintf(base64_script_windows, launcherB64))
+			launcher)
 	}
 
 	return fmt.Sprintf(exit_script_linux,

@@ -7,12 +7,13 @@ import (
 
 type ControlChannelConfig struct {
 	Token    string
-	ProxyURL string // "http://ip:port" or "http://user:pass@ip:port"
+	ProxyURL string
 }
 
 type CallbackDataChan chan CallbackData
 type CommandDataChan chan CommandData
 type TextDataChan chan TextData
+type FileDataChan chan FileData
 
 type ReplyMarkup struct {
 	Buttons []Button
@@ -58,6 +59,15 @@ type CommandData struct {
 	Raw       string
 }
 
+type FileData struct {
+	FileID    string
+	FileName  string
+	FileSize  int
+	ChatID    string
+	MessageID string
+	FromUser  string
+}
+
 type MediaMessage struct {
 	ChatID      string
 	Caption     string
@@ -76,7 +86,8 @@ type ControlChannel interface {
 	SendVideo(msg MediaMessage) error
 	SendAudio(msg MediaMessage) error
 	SendPhoto(msg MediaMessage) error
-	Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan, textDataChan TextDataChan) error
+	GetFileBytes(fileID string) ([]byte, error)
+	Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan, textDataChan TextDataChan, fileDataChan FileDataChan) error
 	Stop() error
 	GetPaginationLimit() int
 	GetMaxFileSize() int64

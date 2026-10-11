@@ -5,11 +5,13 @@ import (
 	"Billy/domain/storage"
 	"encoding/base64"
 	"fmt"
+
+	"golang.org/x/text/encoding/unicode"
 )
 
 var (
-	update_script_linux   = "(sleep 20 && %s) &"
-	update_script_windows = `Start-Process cmd.exe -ArgumentList "/c start-sleep -seconds 60; Start-Process '%s'" -WindowStyle Hidden`
+	update_script_linux   = "(sleep 7 && %s) &"
+	update_script_windows = `Start-Sleep -Seconds 7; %s`
 	start                 = "[START]"
 	end                   = "[END]"
 )
@@ -22,7 +24,16 @@ func GetUpdateData(storage storage.CloudStorage, link, platform string) string {
 		update_script = update_script_windows
 	}
 
-	update_script = wrapWithBase64(fmt.Sprintf(update_script, installation_script), platform)
+	update_script = fmt.Sprintf(update_script, installation_script)
+	update_script = runInBackgroungWithExit(update_script, platform)
+
+	if platform == "windows" {
+		encoder := unicode.UTF16(unicode.LittleEndian, unicode.IgnoreBOM)
+		b, _ := encoder.NewEncoder().Bytes([]byte(update_script))
+		update_script = base64.StdEncoding.EncodeToString(b)
+		update_script = "powershell -NoProfile -EncodedCommand " + update_script
+
+	}
 
 	update_script_with_marks := base64.StdEncoding.EncodeToString([]byte(fmt.Sprintf("%s%s%s", start, update_script, end)))
 

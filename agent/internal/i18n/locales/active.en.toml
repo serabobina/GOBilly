@@ -4,15 +4,14 @@
 "Common.Success" = "Success"
 "Common.Back" = "Back"
 "Common.Close" = "Close"
+"Common.Cancel" = "Cancel"
 
 "Handler.UnknownCallback" = "❌ Unknown callback: {{.Callback}}"
 "Handler.UnknownCommand" = "❌ Unknown command: {{.Command}}"
 "Handler.ActionIsNotAvailable" = "❌ Sorry, this action is not available for you"
 "Handler.Error" = "❌ Error: {{.Error}}"
-"Handler.Capture.Started" = "User input processing enabled.\nAll messages sent below will be processed by the \"{{.Preview}}\" function.\nTo exit this mode, send <code>exit</code>."
-"Handler.Capture.Exited" = "User input processing finished."
-"Handler.CapturingHasAlreadyBeenStarted" = "❌ User input processing has already been started. Please finish the current one before starting a new one."
 "Handler.AntiSpam.Message" = "⚠️ Anti-spam protection triggered. Please wait 1 minute."
+"Handler.Capture.Exited" = "User input reading finished."
 
 "Errors.InvalidArgs" = "Invalid arguments: {{.Args}}"
 
@@ -24,13 +23,13 @@
 
 "Menu_module.About_function.Preview" = "About"
 "Menu_module.About_function.Message" = """
-<b>Billy RAT Project</b> 
+<b>Billy RAT Project</b>
 
 Version: 0.1 (Beta)
-Written in: Go (Golang)
+Language: Go (Golang)
 Project page: https://github.com/serabobina/GOBilly
 
-Developed for educational and authorized testing purposes.
+Developed for educational purposes and authorized testing.
 """
 
 "Settings_module.Preview" = "⚙️ Settings"
@@ -46,6 +45,15 @@ To change language, use buttons below."""
 "Security_module.SelfDelete_function.Preview" = "Self-delete"
 "Security_module.SelfDelete_function.Documentation" = "This function will delete RAT from the PC.\nIf you are sure, use <code>/selfdelete</code>"
 "Security_module.SelfDelete_function.ByeBye" = "In a few seconds RAT will be deleted from the PC. See you later 🫡."
+
+"Security_module.Update_function.Preview" = "Update"
+"Security_module.Update_function.Documentation" = "If you want to update the program to a newer version, follow this instruction:\n1) Create a new branch for the required version.\n2) Go to Branches/branch_name/update/.\n3) Send the command <code>/update</code> to the chat.\n4) Send the file to the chat <code>*_*_update_script.txt</code>\n\nAfter running this function, the program will schedule the installation of the new branch in a few seconds and will delete itself."
+"Security_module.Update_function.SendFile" = "Send the file to update the current branch version to a new one."
+"Security_module.Update_function.GettingFile" = "Receiving update script..."
+"Security_module.Update_function.GotFile" = "Script received. Processing..."
+"Security_module.Update_function.Message" = "Installation of the new version has been scheduled. In a few seconds the old version of RAT will be deleted from the PC."
+"Security_module.Update_function.InvalidScriptError" = "❌ Invalid update script: {{.Error}}"
+"Security_module.Update_function.ExecuteScriptError" = "❌ Failed to run the script: {{.Error}}"
 
 "Logs_module.Preview" = "⌛ Logs"
 "Logs_module.Description" = "Checking logs of RAT. The logs store system information regarding the RAT's operation and are automatically updated every 2 minutes."
@@ -93,7 +101,7 @@ To change language, use buttons below."""
 "System_module.Description" = "Module for managing the infected system."
 "System_module.GetSystemInfo_function.Preview" = "System information"
 "System_module.GetSystemInfo_function.Message" = """
-💻 <b>System Information</b>
+💻 <b>System information</b>
 
 <b>System:</b>
 ├ OS: <code>{{.OS}}</code>
@@ -103,9 +111,9 @@ To change language, use buttons below."""
 └ Compiler: <code>{{.Compiler}}</code>
 
 <b>Host:</b>
-├ Hostname: <code>{{.Hostname}}</code>
-├ Username: <code>{{.Username}}</code>
-└ Directory: <code>{{.WorkingDir}}</code>
+├ PC Name: <code>{{.Hostname}}</code>
+├ User: <code>{{.Username}}</code>
+└ Folder: <code>{{.WorkingDir}}</code>
 
 <b>Resources:</b>
 ├ Uptime: <code>{{.Uptime}}</code>
@@ -116,10 +124,10 @@ To change language, use buttons below."""
 <b>Network (IPv4):</b>
 <code>{{.NetworkInfo}}</code>
 
-<b>Processes & Users:</b>
-├ Process Count: <code>{{.ProcessCount}}</code>
+<b>Processes and Users:</b>
+├ Processes: <code>{{.ProcessCount}}</code>
 ├ Current PID: <code>{{.CurrentPID}}</code>
-└ Local Users:
+└ Users:
 <code>{{.Users}}</code>
 
 <b>Hardware:</b>
@@ -127,6 +135,8 @@ To change language, use buttons below."""
 """
 "System_module.Shell_function.Preview" = "Shell"
 "System_module.Shell_function.Message" = "Starting shell..."
+"System_module.Shell_function.Started" = "Shell started. Commands sent to the chat will be executed on the PC.\n\nTo exit, type <code>exit</code> or use the button below."
+"System_module.Shell_function.Stopped" = "Shell stopped."
 
 "Devices_module.Preview" = "📱 Devices"
 "Devices_module.Description" = "Manage connected devices and peripherals.\n\n⚠️ Note! Some devices may not work correctly on Linux OS."
@@ -201,7 +211,7 @@ To change language, use buttons below."""
 🎙 <b>Available microphones:</b>
 
 <code>{{.Devices}}</code>
-⚠️ <i>Note: Some devices or webcam inputs may be misidentified due to driver properties.</i>
+⚠️ <i>Note: Due to driver specifics, webcams or audio inputs of other devices may appear in the list.</i>
 """
 "Microphone_module.GetMicrophones_function.NoDevices" = "❌ No available microphones found."
 
@@ -221,7 +231,7 @@ To change language, use buttons below."""
 📷 <b>Available cameras:</b>
 
 <code>{{.Devices}}</code>
-⚠️ <i>Note: Virtual cameras, capture cards, or TV tuners may also appear in the list.</i>
+⚠️ <i>Note: Virtual cameras, capture devices or TV tuners may appear in the list.</i>
 """
 "Camera_module.GetCameras_function.NoDevices" = "❌ No available cameras found."
 
@@ -238,7 +248,6 @@ To change language, use buttons below."""
 "Camera_module.RecordVideo_function.Started" = "🎥 Video recording from camera {{.DeviceID}} started ({{.Seconds}} sec.)..."
 "Camera_module.RecordVideo_function.Error" = "❌ Video recording error: {{.Error}}"
 "Camera_module.RecordVideo_function.FinishedSending" = "✅ Video recording complete. Sending file..."
-
 
 "Files_module.Preview" = "📁 File manager"
 "Files_module.Description" = "View, download and upload system files"

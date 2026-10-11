@@ -195,9 +195,15 @@ func (a *App) addBranch() int {
 		}
 	}
 
+	obfuscateBin, err := cli.AskYesNo("Do you want to obfuscate binary file with Garble?")
+	if err != nil {
+		cli.ErrorPrefix("Failed to read input: " + err.Error())
+		return 0
+	}
+
 	cli.InfoPrefix("Adding branch...")
 
-	err = builder.AddBranch(a.storageInfo, a.storage, a.branchManager, branchName, controlChannelInfo, controlChannelToken, userID, proxyURL)
+	err = builder.AddBranch(a.storageInfo, a.storage, a.branchManager, branchName, controlChannelInfo, controlChannelToken, userID, proxyURL, obfuscateBin)
 	if err != nil {
 		cli.ErrorPrefix("Error creating branch: " + err.Error())
 		cli.InfoPrefix("Restoring branch...")

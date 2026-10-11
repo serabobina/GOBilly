@@ -4,15 +4,14 @@
 "Common.Success" = "Успешно"
 "Common.Back" = "Назад"
 "Common.Close" = "Закрыть"
+"Common.Cancel" = "Отменить"
 
 "Handler.UnknownCallback" = "❌ Неизвестный callback: {{.Callback}}"
 "Handler.UnknownCommand" = "❌ Неизвестная команда: {{.Command}}"
 "Handler.ActionIsNotAvailable" = "❌ Извините, это действие недоступно для вас"
 "Handler.Error" = "❌ Ошибка: {{.Error}}"
-"Handler.Capture.Started" = "Включена обработка пользовательского ввода.\nВсе сообщения, отправленные ниже будут обрабатываться функцией \"{{.Preview}}\".\nЧтобы выйти из режима, отправьте <code>exit</code>."
-"Handler.Capture.Exited" = "Обработка пользовательского ввода окончена."
-"Handler.CapturingHasAlreadyBeenStarted" = "❌ Обработка пользовательского ввода уже запущенаю Для открытия новой завершите предыдущую."
 "Handler.AntiSpam.Message" = "⚠️ Сработала анти-спам защита. Пожалуйста, подождите 1 минуту."
+"Handler.Capture.Exited" = "Чтение пользовательского ввода окончено."
 
 "Errors.InvalidArgs" = "Неверные аргументы: {{.Args}}"
 
@@ -49,9 +48,12 @@
 "Security_module.SelfDelete_function.ByeBye" = "Через несколько секунд RAT будет удален с ПК. До новых встреч 🫡."
 
 "Security_module.Update_function.Preview" = "Обновление"
-"Security_module.Update_function.Documentation" = "Если вы хотите обновить программу до более новой версии, следуйте этой инструкции:\n1) Создать новую branch необходимой версии.\n2) Перейти в Branches/имя_ветки/update/\n3) Скопировать содержимое файла имя_ветки_<code>{{.Platform}}</code>_update_script.txt\n4) Отправить этой командой <code>/update xxxxxx</code>, где xxxxxx - содержимое файла. \n\nПосле запуска этой функции программа запланирует установку новой ветки через несколько секунд и самоудалится."
+"Security_module.Update_function.Documentation" = "Если вы хотите обновить программу до более новой версии, следуйте этой инструкции:\n1) Создать новую branch необходимой версии.\n2) Перейти в Branches/имя_ветки/update/.\n3) Отправить команду <code>/update</code> в чат.\n4)Отправить файл в чат <code>*_*_update_script.txt</code>\n\nПосле запуска этой функции программа запланирует установку новой ветки через несколько секунд и самоудалится."
+"Security_module.Update_function.SendFile" = "Отправите файл для обновления текущей версии ветки на новую."
+"Security_module.Update_function.GettingFile" = "Получение скрипта обновления..."
+"Security_module.Update_function.GotFile" = "Скрипт получен. Обработка..."
 "Security_module.Update_function.Message" = "Установка новой версии запланирована. Через несколько секунд старая версия RAT будет удалена с ПК."
-"Security_module.Update_function.InvalidScriptError" = "❌ Неправильный скрипт для обновления. Проверьте правильность написания команды. "
+"Security_module.Update_function.InvalidScriptError" = "❌ Неправильный скрипт для обновления: {{.Error}}"
 "Security_module.Update_function.ExecuteScriptError" = "❌  Не удалось запустить скрипт: {{.Error}}"
 
 
@@ -135,6 +137,9 @@
 """
 "System_module.Shell_function.Preview" = "Shell"
 "System_module.Shell_function.Message" = "Запуск shell..."
+"System_module.Shell_function.Started" = "Shell запущен. Команды, отправленные в чат, будут запущены на ПК.\n\nЧтобы выйти напишите <code>exit</code> или воспользуйтесь кнопкой ниже."
+"System_module.Shell_function.Stopped" = "Shell остановлен."
+
 
 "Devices_module.Preview" = "📱 Устройства"
 "Devices_module.Description" = "Управление подключенными устройствами и периферией.\n\n⚠️ Внимание! Некоторые из устройств могут некорректно работать на ОС Linux."

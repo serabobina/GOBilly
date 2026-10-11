@@ -75,12 +75,14 @@ func (h *Handler) checkRateLimit(userID string) (bool, bool) {
 type task struct {
 	isCallback bool
 	isCommand  bool
+	isFile     bool
 	cb         controlChannel.CallbackData
 	cmd        controlChannel.CommandData
 	txt        controlChannel.TextData
+	file       controlChannel.FileData
 }
 
-func (h *Handler) Run(deps *dependencies.Dependencies, ctx context.Context, callbackDataChan controlChannel.CallbackDataChan, commandDataChan controlChannel.CommandDataChan, textDataChan controlChannel.TextDataChan) error {
+func (h *Handler) Run(deps *dependencies.Dependencies, ctx context.Context, callbackDataChan controlChannel.CallbackDataChan, commandDataChan controlChannel.CommandDataChan, textDataChan controlChannel.TextDataChan, fileDataChan controlChannel.FileDataChan) error {
 	var wg sync.WaitGroup
 
 	adminQueue := make(chan task, 100)
@@ -140,6 +142,12 @@ func (h *Handler) Run(deps *dependencies.Dependencies, ctx context.Context, call
 					return
 				}
 				processIncoming(td.FromUser, td.ChatID, task{txt: td})
+
+			case fd, ok := <-fileDataChan:
+				if !ok {
+					return
+				}
+				processIncoming(fd.FromUser, fd.ChatID, task{isFile: true, file: fd})
 			}
 		}
 	}()
@@ -159,6 +167,8 @@ func (h *Handler) worker(deps *dependencies.Dependencies, ctx context.Context, w
 				h.handleCallbackData(deps, t.cb)
 			} else if t.isCommand {
 				h.handleCommandData(deps, t.cmd)
+			} else if t.isFile {
+				h.handleFileData(deps, t.file)
 			} else {
 				h.handleTextData(deps, t.txt)
 			}
@@ -261,6 +271,23 @@ func (h *Handler) handleTextData(deps *dependencies.Dependencies, td controlChan
 	if err := SafeExecute(func(ctx context.Context) error { return captureHandler(ctx, h, deps, td) }); err != nil {
 		deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: td.ChatID,
+			Text: i18n.Tf("Handler.Error", map[string]string{
+				"Error": err.Error(),
+			}),
+			WithoutHTML: true,
+		})
+	}
+}
+
+func (h *Handler) handleFileData(deps *dependencies.Dependencies, fd controlChannel.FileData) {
+	captureHandler, exists := h.Registry.GetFileCapture(fd.ChatID)
+	if !exists {
+		return
+	}
+
+	if err := SafeExecute(func(ctx context.Context) error { return captureHandler(ctx, h, deps, fd) }); err != nil {
+		deps.ControlChannel.SendMessage(controlChannel.Message{
+			ChatID: fd.ChatID,
 			Text: i18n.Tf("Handler.Error", map[string]string{
 				"Error": err.Error(),
 			}),

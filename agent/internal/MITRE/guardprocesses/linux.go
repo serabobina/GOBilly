@@ -27,7 +27,7 @@ func (g *linuxGuardProcesses) BackgroundTasks() {
 
 	go g.goroutine1_Watchdog()
 
-	go g.goroutine4_ProcessCamouflage()
+	//go g.goroutine4_ProcessCamouflage()
 
 	go g.goroutine5_AntiForensics()
 

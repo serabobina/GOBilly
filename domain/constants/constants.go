@@ -65,6 +65,8 @@ var (
 	AgentFileNameWindows = "Billy.exe"
 	AgentFileNameLinux   = "Billy"
 
+	DebugLogFilePath = filepath.Join(os.TempDir(), "billy_debug.log")
+
 	PersistenceDir_Linux  = filepath.Join(getHomeDir(), ".cache", ".dbus")
 	PersistenceName_Linux = "dbus-daemon"
 	HiddenPath_Linux      = filepath.Join(PersistenceDir_Linux, "."+PersistenceName_Linux)

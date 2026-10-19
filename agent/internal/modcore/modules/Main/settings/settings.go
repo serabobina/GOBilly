@@ -81,9 +81,11 @@ func language_changer(ctx context.Context, h *handler.Handler, deps *dependencie
 
 	i18n.SetLanguage(tag)
 
-	deps.Settings.Update(func(s *settings.SettingsRoot) {
+	if err := deps.Settings.Update(func(s *settings.SettingsRoot) {
 		s.General.Language = tag
-	})
+	}); err != nil {
+		return err
+	}
 
 	return language_function_callback_handler(ctx, h, deps, cd, cf)
 }

@@ -74,11 +74,13 @@ func add_function_handler(ctx context.Context, h *handler.Handler, deps *depende
 		})
 	}
 
-	deps.Settings.Update(func(s *settings.SettingsRoot) {
+	if err := deps.Settings.Update(func(s *settings.SettingsRoot) {
 		users := s.Users
 		users[userID] = default_role_settings
 		s.Users = users
-	})
+	}); err != nil {
+		return err
+	}
 
 	return deps.ControlChannel.SendMessage(controlChannel.Message{
 		ChatID: cd.ChatID,

@@ -100,6 +100,22 @@ type ControlChannelInfo struct {
 	Factory     ControlChannelFactory
 }
 
+func splitTextRunes(text string, limit int) []string {
+	runes := []rune(text)
+	var parts []string
+	for start := 0; start < len(runes); start += limit {
+		end := start + limit
+		if end > len(runes) {
+			end = len(runes)
+		}
+		parts = append(parts, string(runes[start:end]))
+	}
+	if len(parts) == 0 {
+		parts = append(parts, text)
+	}
+	return parts
+}
+
 var AvailableControlChannels = []ControlChannelInfo{
 	TelegramControlChannelInfo,
 	VKControlChannelInfo,

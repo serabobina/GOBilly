@@ -23,10 +23,12 @@ type Handler struct {
 }
 
 func NewHandler() *Handler {
-	return &Handler{
+	h := &Handler{
 		Registry: NewRegistry(),
 		visitors: make(map[string]*visitor),
 	}
+	go h.cleanupVisitors()
+	return h
 }
 
 func (h *Handler) cleanupVisitors() {
@@ -88,8 +90,6 @@ func (h *Handler) Run(deps *dependencies.Dependencies, ctx context.Context, call
 	adminQueue := make(chan task, 100)
 	userQueue := make(chan task, 100)
 
-	mainUserID := deps.Settings.Get().General.MainUserID
-
 	for i := 0; i < 2; i++ {
 		wg.Add(1)
 		go h.worker(deps, ctx, &wg, userQueue)
@@ -101,7 +101,7 @@ func (h *Handler) Run(deps *dependencies.Dependencies, ctx context.Context, call
 	}
 
 	processIncoming := func(fromUser, chatID string, qTask task) {
-		if fromUser == mainUserID {
+		if fromUser == deps.Settings.Get().General.MainUserID {
 			adminQueue <- qTask
 			return
 		}
@@ -254,8 +254,8 @@ func (h *Handler) handleCommandData(deps *dependencies.Dependencies, cd controlC
 }
 
 func (h *Handler) handleTextData(deps *dependencies.Dependencies, td controlChannel.TextData) {
-	captureHandler, exists := h.Registry.GetTextCapture(td.ChatID)
-	if !exists {
+	capture, exists := h.Registry.GetTextCapture(td.ChatID)
+	if !exists || capture.FromUser != td.FromUser {
 		return
 	}
 
@@ -268,7 +268,11 @@ func (h *Handler) handleTextData(deps *dependencies.Dependencies, td controlChan
 		return
 	}
 
-	if err := SafeExecute(func(ctx context.Context) error { return captureHandler(ctx, h, deps, td) }); err != nil {
+	if capture.Once {
+		h.Registry.StopTextCapture(td.ChatID)
+	}
+
+	if err := SafeExecute(func(ctx context.Context) error { return capture.Handler(ctx, h, deps, td) }); err != nil {
 		deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: td.ChatID,
 			Text: i18n.Tf("Handler.Error", map[string]string{
@@ -280,12 +284,16 @@ func (h *Handler) handleTextData(deps *dependencies.Dependencies, td controlChan
 }
 
 func (h *Handler) handleFileData(deps *dependencies.Dependencies, fd controlChannel.FileData) {
-	captureHandler, exists := h.Registry.GetFileCapture(fd.ChatID)
-	if !exists {
+	capture, exists := h.Registry.GetFileCapture(fd.ChatID)
+	if !exists || capture.FromUser != fd.FromUser {
 		return
 	}
 
-	if err := SafeExecute(func(ctx context.Context) error { return captureHandler(ctx, h, deps, fd) }); err != nil {
+	if capture.Once {
+		h.Registry.StopFileCapture(fd.ChatID)
+	}
+
+	if err := SafeExecute(func(ctx context.Context) error { return capture.Handler(ctx, h, deps, fd) }); err != nil {
 		deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: fd.ChatID,
 			Text: i18n.Tf("Handler.Error", map[string]string{

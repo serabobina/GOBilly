@@ -55,10 +55,14 @@ func (y *YandexStorage) CheckTokenValid() error {
 
 	client := &http.Client{Timeout: 20 * time.Second}
 	resp, err := client.Do(req)
-	if err != nil || resp.StatusCode != http.StatusOK {
+	if err != nil {
 		return errs.ErrStorageTokenInvalid
 	}
 	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return errs.ErrStorageTokenInvalid
+	}
 
 	return nil
 }

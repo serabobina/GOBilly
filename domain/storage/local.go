@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -38,6 +39,15 @@ func (l *LocalStorage) GetRoot() string {
 	return l.Root
 }
 
+func (l *LocalStorage) resolve(remotePath string) (string, error) {
+	fullPath := filepath.Join(l.Root, remotePath)
+	rel, err := filepath.Rel(l.Root, fullPath)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("path escapes storage root: %s", remotePath)
+	}
+	return fullPath, nil
+}
+
 func (l *LocalStorage) CheckTokenValid() error {
 	if l.Token == "" {
 		return errs.ErrStorageTokenInvalid
@@ -45,7 +55,10 @@ func (l *LocalStorage) CheckTokenValid() error {
 	return nil
 }
 func (l *LocalStorage) Upload(ctx context.Context, localPath, remotePath string) error {
-	fullPath := filepath.Join(l.Root, remotePath)
+	fullPath, err := l.resolve(remotePath)
+	if err != nil {
+		return err
+	}
 
 	os.MkdirAll(filepath.Dir(fullPath), 0755)
 
@@ -66,7 +79,10 @@ func (l *LocalStorage) Upload(ctx context.Context, localPath, remotePath string)
 }
 
 func (l *LocalStorage) Download(ctx context.Context, remotePath, localPath string) error {
-	srcPath := filepath.Join(l.Root, remotePath)
+	srcPath, err := l.resolve(remotePath)
+	if err != nil {
+		return err
+	}
 
 	os.MkdirAll(filepath.Dir(localPath), 0755)
 
@@ -86,7 +102,10 @@ func (l *LocalStorage) Download(ctx context.Context, remotePath, localPath strin
 	return err
 }
 func (l *LocalStorage) Delete(path string, permanently bool) error {
-	fullPath := filepath.Join(l.Root, path)
+	fullPath, err := l.resolve(path)
+	if err != nil {
+		return err
+	}
 
 	if permanently {
 		return os.RemoveAll(fullPath)
@@ -101,11 +120,19 @@ func (l *LocalStorage) Delete(path string, permanently bool) error {
 }
 
 func (l *LocalStorage) Mkdir(path string) error {
-	return os.MkdirAll(filepath.Join(l.Root, path), 0755)
+	fullPath, err := l.resolve(path)
+	if err != nil {
+		return err
+	}
+	return os.MkdirAll(fullPath, 0755)
 }
 
 func (l *LocalStorage) ListDir(path string) ([]string, error) {
-	entries, err := os.ReadDir(filepath.Join(l.Root, path))
+	fullPath, err := l.resolve(path)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(fullPath)
 	if err != nil {
 		return nil, err
 	}
@@ -117,7 +144,7 @@ func (l *LocalStorage) ListDir(path string) ([]string, error) {
 }
 
 func (l *LocalStorage) GetPublicLink(path string) (string, error) {
-	return filepath.Join(l.Root, path), nil
+	return l.resolve(path)
 }
 
 func (l *LocalStorage) CleanTrash() error {
@@ -125,8 +152,11 @@ func (l *LocalStorage) CleanTrash() error {
 	return os.RemoveAll(trashPath)
 }
 func (l *LocalStorage) Exists(path string) (bool, error) {
-	fullPath := filepath.Join(l.Root, path)
-	_, err := os.Stat(fullPath)
+	fullPath, err := l.resolve(path)
+	if err != nil {
+		return false, err
+	}
+	_, err = os.Stat(fullPath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return false, nil
@@ -137,7 +167,10 @@ func (l *LocalStorage) Exists(path string) (bool, error) {
 }
 
 func (l *LocalStorage) IsFile(path string) (bool, error) {
-	fullPath := filepath.Join(l.Root, path)
+	fullPath, err := l.resolve(path)
+	if err != nil {
+		return false, err
+	}
 
 	fileInfo, err := os.Stat(fullPath)
 
@@ -152,7 +185,10 @@ func (l *LocalStorage) IsFile(path string) (bool, error) {
 }
 
 func (l *LocalStorage) IsDir(path string) (bool, error) {
-	fullPath := filepath.Join(l.Root, path)
+	fullPath, err := l.resolve(path)
+	if err != nil {
+		return false, err
+	}
 
 	fileInfo, err := os.Stat(fullPath)
 

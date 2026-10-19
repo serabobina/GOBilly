@@ -22,13 +22,15 @@ type CallbackEntry struct {
 }
 
 type TextCapture struct {
-	Handler TextHandler
-	Once    bool
+	Handler  TextHandler
+	FromUser string
+	Once     bool
 }
 
 type FileCapture struct {
-	Handler FileHandler
-	Once    bool
+	Handler  FileHandler
+	FromUser string
+	Once     bool
 }
 
 type Registry struct {
@@ -177,12 +179,13 @@ func (r *Registry) RegisterCallbackFunction(cf *CallbackFunction) {
 	r.RegisterCallback(c)
 }
 
-func (r *Registry) StartTextCapture(chatID string, handler TextHandler, once bool) {
+func (r *Registry) StartTextCapture(chatID string, fromUser string, handler TextHandler, once bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.textCaptures[chatID] = TextCapture{
-		Handler: handler,
-		Once:    once,
+		Handler:  handler,
+		FromUser: fromUser,
+		Once:     once,
 	}
 }
 
@@ -192,22 +195,20 @@ func (r *Registry) StopTextCapture(chatID string) {
 	delete(r.textCaptures, chatID)
 }
 
-func (r *Registry) GetTextCapture(chatID string) (TextHandler, bool) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+func (r *Registry) GetTextCapture(chatID string) (TextCapture, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	capture, exists := r.textCaptures[chatID]
-	if exists && capture.Once {
-		delete(r.textCaptures, chatID)
-	}
-	return capture.Handler, exists
+	return capture, exists
 }
 
-func (r *Registry) StartFileCapture(chatID string, handler FileHandler, once bool) {
+func (r *Registry) StartFileCapture(chatID string, fromUser string, handler FileHandler, once bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.fileCaptures[chatID] = FileCapture{
-		Handler: handler,
-		Once:    once,
+		Handler:  handler,
+		FromUser: fromUser,
+		Once:     once,
 	}
 }
 
@@ -217,12 +218,9 @@ func (r *Registry) StopFileCapture(chatID string) {
 	delete(r.fileCaptures, chatID)
 }
 
-func (r *Registry) GetFileCapture(chatID string) (FileHandler, bool) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+func (r *Registry) GetFileCapture(chatID string) (FileCapture, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	capture, exists := r.fileCaptures[chatID]
-	if exists && capture.Once {
-		delete(r.fileCaptures, chatID)
-	}
-	return capture.Handler, exists
+	return capture, exists
 }

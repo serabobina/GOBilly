@@ -79,6 +79,7 @@ func (m *Menu) Run() {
 
 		if err != nil {
 			ColorPrintln("Failed to get choice: "+err.Error(), ErrorColor)
+			return
 		}
 
 		fmt.Println()

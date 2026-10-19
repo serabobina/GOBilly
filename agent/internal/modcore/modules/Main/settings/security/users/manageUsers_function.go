@@ -167,11 +167,13 @@ func set_admin_role(ctx context.Context, h *handler.Handler, deps *dependencies.
 		},
 	}
 
-	deps.Settings.Update(func(s *settings.SettingsRoot) {
+	if err := deps.Settings.Update(func(s *settings.SettingsRoot) {
 		users := s.Users
 		users[userID] = admin_role_settings
 		s.Users = users
-	})
+	}); err != nil {
+		return err
+	}
 
 	user_perms := deps.Settings.Get().Users[userID].Permissions
 
@@ -195,11 +197,13 @@ func set_default_role(ctx context.Context, h *handler.Handler, deps *dependencie
 		})
 	}
 
-	deps.Settings.Update(func(s *settings.SettingsRoot) {
+	if err := deps.Settings.Update(func(s *settings.SettingsRoot) {
 		users := s.Users
 		users[userID] = default_role_settings
 		s.Users = users
-	})
+	}); err != nil {
+		return err
+	}
 
 	user_perms := deps.Settings.Get().Users[userID].Permissions
 

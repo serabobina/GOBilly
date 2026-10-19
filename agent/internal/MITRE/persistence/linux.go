@@ -1,9 +1,9 @@
 //go:build linux
-// +build linux
 
 package persistence
 
 import (
+	"Billy/agent/internal/pathutil"
 	"Billy/domain/constants"
 	"Billy/domain/errs"
 	"fmt"
@@ -30,8 +30,11 @@ func newPersistence() Persistence {
 }
 
 func (p *LinuxPersistence) CheckExists() bool {
-	currentPath, _ := os.Executable()
-	return strings.Contains(currentPath, constants.PersistenceDir_Linux)
+	currentPath, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	return pathutil.SamePath(currentPath, constants.HiddenPath_Linux)
 }
 
 func (p *LinuxPersistence) Setup() error {

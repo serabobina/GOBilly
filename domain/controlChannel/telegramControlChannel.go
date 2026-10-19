@@ -25,8 +25,6 @@ type TelegramControlChannel struct {
 func NewTelegramControlChannel(cfg ControlChannelConfig) (*TelegramControlChannel, error) {
 	client := &http.Client{}
 
-	fmt.Println("Proxy: ", cfg.ProxyURL)
-
 	if cfg.ProxyURL != "" {
 		proxyURL, err := url.Parse(cfg.ProxyURL)
 		if err != nil {
@@ -63,16 +61,7 @@ func (t *TelegramControlChannel) SendMessageWithResult(msg Message) (MessageResu
 	}
 
 	const maxLen = 4096
-	text := msg.Text
-	var parts []string
-
-	for len(text) > maxLen {
-		parts = append(parts, text[:maxLen])
-		text = text[maxLen:]
-	}
-	if len(text) > 0 || len(parts) == 0 {
-		parts = append(parts, text)
-	}
+	parts := splitMessageParts(msg.Text, maxLen, !msg.WithoutHTML)
 
 	var msgRes tgbotapi.Message
 	for i, part := range parts {
@@ -454,7 +443,6 @@ func (t *TelegramControlChannel) Stop() error {
 		t.cancel()
 	}
 
-	fmt.Println("[DEBUG] Telegram bot stopped")
 	return nil
 }
 
@@ -478,4 +466,156 @@ func TelegramControlChannelFactory(cfg ControlChannelConfig) ControlChannel {
 		panic(err)
 	}
 	return ch
+}
+
+type openTag struct {
+	name string
+	full string
+}
+
+func splitMessageParts(text string, limit int, html bool) []string {
+	if !html {
+		return splitTextRunes(text, limit)
+	}
+
+	runes := []rune(text)
+	unsafe := make([]bool, len(runes))
+	inTag := false
+	entStart := -1
+	for i, r := range runes {
+		switch {
+		case inTag:
+			unsafe[i] = true
+			if r == '>' {
+				inTag = false
+			}
+		case entStart >= 0:
+			unsafe[i] = true
+			if r == ';' {
+				entStart = -1
+			} else if i-entStart > 10 {
+				entStart = -1
+				unsafe[i] = false
+				if r == '<' {
+					inTag = true
+					unsafe[i] = true
+				}
+			}
+		case r == '<':
+			inTag = true
+			unsafe[i] = true
+		case r == '&':
+			entStart = i
+			unsafe[i] = true
+		}
+	}
+
+	var parts []string
+	start := 0
+	var stack []openTag
+
+	for start < len(runes) {
+		reopen := reopenTags(stack)
+		budget := limit - len([]rune(reopen))
+		if budget < 1 {
+			budget = 1
+		}
+		if len(runes)-start <= budget {
+			parts = append(parts, reopen+string(runes[start:]))
+			break
+		}
+
+		c := start + budget
+		for c > start+1 && unsafe[c-1] {
+			c--
+		}
+
+		chunk := runes[start:c]
+		closure, next := closeOpenTags(chunk, stack)
+		for len([]rune(reopen))+len(chunk)+len([]rune(closure)) > limit && c > start+1 {
+			c--
+			for c > start+1 && unsafe[c-1] {
+				c--
+			}
+			chunk = runes[start:c]
+			closure, next = closeOpenTags(chunk, stack)
+		}
+
+		parts = append(parts, reopen+string(chunk)+closure)
+		stack = next
+		start = c
+	}
+
+	if len(parts) == 0 {
+		parts = append(parts, text)
+	}
+	return parts
+}
+
+func closeOpenTags(chunk []rune, stack []openTag) (string, []openTag) {
+	working := append([]openTag(nil), stack...)
+	i := 0
+	for i < len(chunk) {
+		if chunk[i] != '<' {
+			i++
+			continue
+		}
+		j := i + 1
+		for j < len(chunk) && chunk[j] != '>' {
+			j++
+		}
+		if j >= len(chunk) {
+			break
+		}
+		tag := string(chunk[i : j+1])
+		name := tagName(tag)
+		if name != "" {
+			if strings.HasPrefix(tag, "</") {
+				for k := len(working) - 1; k >= 0; k-- {
+					if working[k].name == name {
+						working = append(working[:k], working[k+1:]...)
+						break
+					}
+				}
+			} else if !strings.HasSuffix(tag, "/>") {
+				working = append(working, openTag{name: name, full: tag})
+			}
+		}
+		i = j + 1
+	}
+
+	var b strings.Builder
+	for k := len(working) - 1; k >= 0; k-- {
+		b.WriteString("</")
+		b.WriteString(working[k].name)
+		b.WriteString(">")
+	}
+	return b.String(), working
+}
+
+func reopenTags(stack []openTag) string {
+	var b strings.Builder
+	for _, t := range stack {
+		b.WriteString(t.full)
+	}
+	return b.String()
+}
+
+func tagName(tag string) string {
+	s := strings.TrimPrefix(tag, "</")
+	s = strings.TrimPrefix(s, "<")
+	s = strings.TrimSuffix(s, "/>")
+	s = strings.TrimSuffix(s, ">")
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return ""
+	}
+	name := s
+	for i, r := range s {
+		if r == ' ' || r == '\t' || r == '\n' {
+			name = s[:i]
+			break
+		}
+	}
+	return strings.ToLower(name)
 }

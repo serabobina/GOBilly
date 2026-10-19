@@ -15,8 +15,6 @@ var (
 
 	ErrConfigIsNotConfigured = errors.New("agent is not configured: injected data is missing")
 
-	ErrI18NLocaleNotFound = errors.New("")
-
 	ErrControlChannelIsNotRunning          = errors.New("channel has not been run")
 	ErrControlChannelAlreadyRunning        = errors.New("control channel is already running")
 	ErrControlChannelInvalidChatID         = errors.New("invalid chat ID")

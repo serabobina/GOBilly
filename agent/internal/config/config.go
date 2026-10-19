@@ -7,6 +7,7 @@ import (
 	"Billy/domain/errs"
 	"Billy/domain/storage"
 	"encoding/json"
+	"fmt"
 )
 
 type Config struct {
@@ -39,6 +40,10 @@ func Load() (*Config, error) {
 		}
 	}
 
+	if CloudStorageFactory == nil {
+		return nil, fmt.Errorf("unknown cloud storage: %s", CloudStorageName)
+	}
+
 	ControlChannelName := injected.RawControlChannelName
 
 	var ControlChannelFactory controlChannel.ControlChannelFactory
@@ -48,6 +53,10 @@ func Load() (*Config, error) {
 			ControlChannelFactory = cc.Factory
 			break
 		}
+	}
+
+	if ControlChannelFactory == nil {
+		return nil, fmt.Errorf("unknown control channel: %s", ControlChannelName)
 	}
 
 	return &Config{

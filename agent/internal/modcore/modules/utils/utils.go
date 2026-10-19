@@ -142,7 +142,7 @@ func Install_ffmpeg(deps *dependencies.Dependencies, ChatID string) error {
 	return nil
 }
 
-func BuildPagination(h *handler.Handler, deps *dependencies.Dependencies, allButtons []controlChannel.Button, limit int, page int, stateKey string, renderFunc func(page int) error) []controlChannel.Button {
+func BuildPagination(h *handler.Handler, perm string, allButtons []controlChannel.Button, limit int, page int, stateKey string, renderFunc func(page int) error) []controlChannel.Button {
 	start := page * limit
 	end := start + limit
 	if end > len(allButtons) {
@@ -160,7 +160,7 @@ func BuildPagination(h *handler.Handler, deps *dependencies.Dependencies, allBut
 
 	var navButtons []controlChannel.Button
 	if page > 0 {
-		prevName := BuildHashedCallbackData("page_prev", stateKey, page-1)
+		prevName := BuildHashedCallbackData(perm, "page_prev", stateKey, page-1)
 		h.Registry.RegisterTemporaryCallback(handler.Callback{
 			Name: prevName,
 			Handler: func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, callbackData controlChannel.CallbackData) error {
@@ -171,7 +171,7 @@ func BuildPagination(h *handler.Handler, deps *dependencies.Dependencies, allBut
 	}
 
 	if end < len(allButtons) {
-		nextName := BuildHashedCallbackData("page_next", stateKey, page+1)
+		nextName := BuildHashedCallbackData(perm, "page_next", stateKey, page+1)
 		h.Registry.RegisterTemporaryCallback(handler.Callback{
 			Name: nextName,
 			Handler: func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, callbackData controlChannel.CallbackData) error {

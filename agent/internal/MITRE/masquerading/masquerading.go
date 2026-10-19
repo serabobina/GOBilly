@@ -1,7 +1,8 @@
 package masquerading
 
 type Masquerading interface {
-	MigrateAndHide(originalPath string) error
+	Relocate() (string, error)
+	Camouflage(path string) error
 }
 
 func New() Masquerading {

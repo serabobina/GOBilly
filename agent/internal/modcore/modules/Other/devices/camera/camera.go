@@ -227,7 +227,9 @@ func recordVideo_function_handler(ctx context.Context, h *handler.Handler, deps 
 					})
 					return
 				}
-				video, err = deps.DevicesController.Camera.RecordVideo(ctx, devID, durationSec)
+				retryCtx, cancelRetry := context.WithTimeout(context.Background(), hardwareTimeout)
+				defer cancelRetry()
+				video, err = deps.DevicesController.Camera.RecordVideo(retryCtx, devID, durationSec)
 				if err != nil {
 					deps.ControlChannel.EditMessage(msgID, controlChannel.Message{
 						ChatID: cd.ChatID,

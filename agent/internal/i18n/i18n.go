@@ -114,13 +114,14 @@ func SetLanguage(tag string) {
 
 func GetCurrent() (string, string) {
 	mu.RLock()
-	defer mu.RUnlock()
+	lang := currentTag
+	mu.RUnlock()
 
-	var lang string
+	var name string
 	for t, l := range GetAvailable() {
-		if t == currentTag {
-			lang = l
+		if t == lang {
+			name = l
 		}
 	}
-	return currentTag, lang
+	return lang, name
 }

@@ -95,7 +95,7 @@ func (s *Settings) Load() error {
 		return err
 	}
 
-	var raw *SettingsRoot
+	var raw SettingsRoot
 	if err := json.Unmarshal([]byte(decrypted), &raw); err != nil {
 		return err
 	}
@@ -104,7 +104,7 @@ func (s *Settings) Load() error {
 		raw.Users = make(map[string]UserSettings)
 	}
 
-	s.activeSettings = raw
+	s.activeSettings = &raw
 	return nil
 }
 

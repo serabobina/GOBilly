@@ -82,7 +82,7 @@ func render_dir(ctx context.Context, h *handler.Handler, deps *dependencies.Depe
 
 	parentDir := filepath.Dir(path)
 	if parentDir != path {
-		name := utils.BuildHashedCallbackData("dir", parentDir)
+		name := utils.BuildHashedCallbackData("files", "dir", parentDir)
 		h.Registry.RegisterTemporaryCallback(handler.Callback{
 			Name: name,
 			Handler: func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
@@ -99,7 +99,7 @@ func render_dir(ctx context.Context, h *handler.Handler, deps *dependencies.Depe
 			preview = "📁 " + e.Name()
 		}
 
-		name := utils.BuildHashedCallbackData("file", fullPath)
+		name := utils.BuildHashedCallbackData("files", "file", fullPath)
 		capturedPath := fullPath
 		capturedIsDir := e.IsDir()
 
@@ -119,7 +119,7 @@ func render_dir(ctx context.Context, h *handler.Handler, deps *dependencies.Depe
 		return render_dir(ctx, h, deps, cd, cf, path, p)
 	}
 
-	buttons := utils.BuildPagination(h, deps, allButtons, 6, page, "dir_"+cd.ChatID, renderFunc)
+	buttons := utils.BuildPagination(h, "files", allButtons, 6, page, "dir_"+cd.ChatID, renderFunc)
 
 	markup := &controlChannel.ReplyMarkup{Buttons: buttons}
 	markup.Buttons = append(markup.Buttons, utils.GetBackButton(cf.Parent.BackName))
@@ -140,7 +140,7 @@ func render_file_info(ctx context.Context, h *handler.Handler, deps *dependencie
 		})
 	}
 
-	ulName := utils.BuildHashedCallbackData("dl", path)
+	ulName := utils.BuildHashedCallbackData("files", "dl", path)
 	h.Registry.RegisterTemporaryCallback(handler.Callback{
 		Name: ulName,
 		Handler: func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
@@ -148,7 +148,7 @@ func render_file_info(ctx context.Context, h *handler.Handler, deps *dependencie
 		},
 	}, handler.DefaultTTL)
 
-	delName := utils.BuildHashedCallbackData("del", path)
+	delName := utils.BuildHashedCallbackData("files", "del", path)
 	h.Registry.RegisterTemporaryCallback(handler.Callback{
 		Name: delName,
 		Handler: func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {
@@ -156,7 +156,7 @@ func render_file_info(ctx context.Context, h *handler.Handler, deps *dependencie
 		},
 	}, handler.DefaultTTL)
 
-	backName := utils.BuildHashedCallbackData("dir", filepath.Dir(path))
+	backName := utils.BuildHashedCallbackData("files", "dir", filepath.Dir(path))
 	h.Registry.RegisterTemporaryCallback(handler.Callback{
 		Name: backName,
 		Handler: func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CallbackData) error {

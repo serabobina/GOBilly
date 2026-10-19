@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"fmt"
 	"math/big"
-	"strings"
 )
 
 var installation_script_linux = `echo "%s && chmod +x /tmp/%s && /tmp/%s"  > /tmp/.sysupdate.sh ; chmod +x /tmp/.sysupdate.sh ; /tmp/.sysupdate.sh & disown ; rm /tmp/.sysupdate.sh`
@@ -49,8 +48,4 @@ func getMasqueradedName(platform string) string {
 		randNum = big.NewInt(0)
 	}
 	return fmt.Sprintf(name, randNum)
-}
-
-func validateQuotes(script string) string {
-	return strings.ReplaceAll(script, "\"", "\\\"")
 }

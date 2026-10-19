@@ -187,7 +187,7 @@ func shell_function_callback_handler(ctx context.Context, h *handler.Handler, de
 		return err
 	}
 
-	h.Registry.StartTextCapture(cd.ChatID, func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, td controlChannel.TextData) error {
+	h.Registry.StartTextCapture(cd.ChatID, cd.FromUser, func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, td controlChannel.TextData) error {
 		return shell_commands_handlerfunc(ctx, h, deps, td)
 	}, false)
 

@@ -138,7 +138,9 @@ func recordMicrophone_function_handler(ctx context.Context, h *handler.Handler, 
 					})
 					return
 				}
-				audio, err = deps.DevicesController.Microphone.Record(ctx, devID, durationSec)
+				retryCtx, cancelRetry := context.WithTimeout(context.Background(), hardwareTimeout)
+				defer cancelRetry()
+				audio, err = deps.DevicesController.Microphone.Record(retryCtx, devID, durationSec)
 				if err != nil {
 					deps.ControlChannel.EditMessage(msgID, controlChannel.Message{
 						ChatID: cd.ChatID,

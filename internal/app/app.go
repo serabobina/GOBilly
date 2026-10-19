@@ -9,8 +9,10 @@ import (
 	"Billy/internal/builder"
 	"Billy/internal/cli"
 	"Billy/internal/session"
+	"flag"
 	"fmt"
 	"net/url"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -39,7 +41,6 @@ func NewApp() (*App, error) {
 			app.storageFactory = StorageInfo.Factory
 			app.storage = app.storageFactory(constants.StorageRoot, app.storageToken)
 			app.branchManager = branch.NewManager(app.storage)
-
 		}
 	}
 
@@ -54,7 +55,6 @@ func (a *App) initMenu() {
 	menu.Add(&cli.MenuItem{Name: "Get branches", Handler: a.requireSession(a.getBranches)})
 	menu.Add(&cli.MenuItem{Name: "Add branch", Handler: a.requireSession(a.addBranch)})
 	menu.Add(&cli.MenuItem{Name: "Delete branch", Handler: a.requireSession(a.deleteBranch)})
-
 	menu.Add(&cli.MenuItem{Name: "Set Cloud Storage", Handler: a.setCloudStorage})
 	menu.Add(&cli.MenuItem{Name: "About", Handler: a.about})
 	menu.Add(&cli.MenuItem{Name: "Exit", Handler: a.exit})
@@ -63,7 +63,257 @@ func (a *App) initMenu() {
 }
 
 func (a *App) Run() {
+	if len(os.Args) > 1 {
+		a.handleCLI()
+		return
+	}
 	a.menu.Run()
+}
+
+func (a *App) handleCLI() {
+	if len(os.Args) < 2 {
+		return
+	}
+
+	switch os.Args[1] {
+	case "branch":
+		a.handleBranchCLI()
+	case "storage":
+		a.handleStorageCLI()
+	case "help", "-h", "--help":
+		a.printUsage()
+	default:
+		cli.ErrorPrefix(fmt.Sprintf("Unknown command: %s", os.Args[1]))
+		a.printUsage()
+		os.Exit(1)
+	}
+}
+
+func (a *App) handleBranchCLI() {
+	if len(os.Args) < 3 {
+		a.printBranchUsage()
+		os.Exit(1)
+	}
+
+	switch os.Args[2] {
+	case "get":
+		a.requireSessionCLI(a.getBranchesCLI)
+	case "add":
+		addCmd := flag.NewFlagSet("add", flag.ExitOnError)
+		name := addCmd.String("name", "", "")
+		channel := addCmd.Int("channel", 1, "")
+		token := addCmd.String("token", "", "")
+		userID := addCmd.String("user-id", "", "")
+		proxy := addCmd.String("proxy", "", "")
+		obfuscate := addCmd.Bool("obfuscate", false, "")
+		debug := addCmd.Bool("debug", false, "")
+
+		addCmd.Parse(os.Args[3:])
+
+		if *name == "" || *token == "" || *userID == "" {
+			cli.ErrorPrefix("Flags --name, --token, and --user-id are required.")
+			addCmd.Usage()
+			os.Exit(1)
+		}
+
+		a.requireSessionCLI(func() {
+			a.addBranchCLI(*name, *channel, *token, *userID, *proxy, *obfuscate, *debug)
+		})
+	case "delete":
+		deleteCmd := flag.NewFlagSet("delete", flag.ExitOnError)
+		name := deleteCmd.String("name", "", "")
+
+		deleteCmd.Parse(os.Args[3:])
+
+		if *name == "" {
+			cli.ErrorPrefix("Flag --name is required.")
+			deleteCmd.Usage()
+			os.Exit(1)
+		}
+
+		a.requireSessionCLI(func() {
+			a.deleteBranchCLI(*name)
+		})
+	case "help", "-h", "--help":
+		a.printBranchUsage()
+	default:
+		cli.ErrorPrefix(fmt.Sprintf("Unknown subcommand for 'branch': %s", os.Args[2]))
+		a.printBranchUsage()
+		os.Exit(1)
+	}
+}
+
+func (a *App) handleStorageCLI() {
+	if len(os.Args) < 3 {
+		a.printStorageUsage()
+		os.Exit(1)
+	}
+
+	switch os.Args[2] {
+	case "set":
+		setCmd := flag.NewFlagSet("set", flag.ExitOnError)
+		name := setCmd.String("name", "", "")
+		token := setCmd.String("token", "", "")
+
+		setCmd.Parse(os.Args[3:])
+
+		if *name == "" || *token == "" {
+			cli.ErrorPrefix("Flags --name and --token are required.")
+			setCmd.Usage()
+			os.Exit(1)
+		}
+
+		a.setCloudStorageCLI(*name, *token)
+	case "help", "-h", "--help":
+		a.printStorageUsage()
+	default:
+		cli.ErrorPrefix(fmt.Sprintf("Unknown subcommand for 'storage': %s", os.Args[2]))
+		a.printStorageUsage()
+		os.Exit(1)
+	}
+}
+
+func (a *App) printUsage() {
+	fmt.Println("Usage: billy-builder [command] [subcommand] [flags]")
+	fmt.Println("\nCommands:")
+	fmt.Println("  branch    Manage branches (get, add, delete)")
+	fmt.Println("  storage   Manage cloud storage (set)")
+	fmt.Println("  help      Show this help message")
+}
+
+func (a *App) printBranchUsage() {
+	fmt.Println("Usage: billy-builder branch [subcommand] [flags]")
+	fmt.Println("\nSubcommands:")
+	fmt.Println("  get       List all branches")
+	fmt.Println("  add       Add a new branch")
+	fmt.Println("            Flags: --name, --channel, --token, --user-id, --proxy, --obfuscate, --debug")
+	fmt.Println("  delete    Delete a branch")
+	fmt.Println("            Flags: --name")
+}
+
+func (a *App) printStorageUsage() {
+	fmt.Println("Usage: billy-builder storage [subcommand] [flags]")
+	fmt.Println("\nSubcommands:")
+	fmt.Println("  set       Set cloud storage token")
+	fmt.Println("            Flags: --name, --token")
+}
+
+func (a *App) requireSessionCLI(handler func()) {
+	s := session.Get()
+
+	if !s.IsConfigured() {
+		cli.ErrorPrefix("Session is not configured. Please use 'storage set' first.")
+		os.Exit(1)
+	}
+
+	handler()
+}
+
+func (a *App) getBranchesCLI() {
+	branches, err := builder.GetBranches(a.storage, a.branchManager)
+	if err != nil {
+		cli.ErrorPrefix("Error getting branches: " + err.Error())
+		os.Exit(1)
+	}
+
+	if len(branches) == 0 {
+		cli.Info("You already haven't any branches. ")
+		return
+	}
+
+	for _, b := range branches {
+		fmt.Printf("%s (path: %s, created: %s)\n", b.Name, b.Path, b.Created.Format(time.RFC3339))
+		if b.Comment != "" {
+			fmt.Printf("Comment: %s\n", b.Comment)
+		}
+	}
+}
+
+func (a *App) addBranchCLI(branchName string, channelIndex int, channelToken, userID, proxyURL string, obfuscateBin, debugBin bool) {
+	branchName = validBranchName(branchName)
+
+	exists, err := a.branchManager.BranchExists(branchName)
+	if err != nil {
+		cli.ErrorPrefix("Failed to check branch: " + err.Error())
+		os.Exit(1)
+	}
+	if exists || branchName == "" {
+		cli.ErrorPrefix("Branch already exists or invalid name.")
+		os.Exit(1)
+	}
+
+	if channelIndex < 1 || channelIndex > len(controlChannel.AvailableControlChannels) {
+		cli.ErrorPrefix("Invalid control channel index.")
+		os.Exit(1)
+	}
+	controlChannelInfo := controlChannel.AvailableControlChannels[channelIndex-1]
+
+	if proxyURL != "" {
+		u, err := url.Parse(proxyURL)
+		if err != nil || u.Scheme == "" || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https" && u.Scheme != "socks5") {
+			cli.ErrorPrefix("Invalid proxy format.")
+			os.Exit(1)
+		}
+	}
+
+	cli.InfoPrefix("Adding branch...")
+
+	err = builder.AddBranch(a.storageInfo, a.storage, a.branchManager, branchName, controlChannelInfo, channelToken, userID, proxyURL, obfuscateBin, debugBin)
+	if err != nil {
+		cli.ErrorPrefix("Error creating branch: " + err.Error())
+		cli.InfoPrefix("Restoring branch...")
+		a.branchManager.Delete(branchName)
+		os.Exit(1)
+	}
+	cli.SuccessPrefix("Branch successfully created.")
+}
+
+func (a *App) deleteBranchCLI(branchName string) {
+	cli.InfoPrefix("Deleting branch...")
+
+	if err := builder.DeleteBranch(a.storage, a.branchManager, branchName); err != nil {
+		cli.ErrorPrefix("Failed to delete branch: " + err.Error())
+		os.Exit(1)
+	}
+
+	cli.SuccessPrefix(fmt.Sprintf("Branch '%s' successfully deleted.", branchName))
+}
+
+func (a *App) setCloudStorageCLI(storageName, token string) {
+	var targetStorage *storage.StorageInfo
+
+	for _, s := range storage.AvailableStorages {
+		if strings.EqualFold(s.Name, storageName) {
+			targetStorage = &s
+			break
+		}
+	}
+
+	if targetStorage == nil {
+		cli.ErrorPrefix(fmt.Sprintf("Cloud storage '%s' not found.", storageName))
+		os.Exit(1)
+	}
+
+	tempStorage := targetStorage.Factory(constants.StorageRoot, token)
+	if err := tempStorage.CheckTokenValid(); err != nil {
+		cli.ErrorPrefix("Invalid token: " + err.Error())
+		os.Exit(1)
+	}
+
+	err := builder.SetCloudStorage(token, targetStorage.Name)
+	if err != nil {
+		cli.ErrorPrefix("Failed to set cloud storage: " + err.Error())
+		os.Exit(1)
+	}
+
+	a.storageToken = token
+	a.storageFactory = targetStorage.Factory
+	a.storage = a.storageFactory(constants.StorageRoot, a.storageToken)
+	a.branchManager = branch.NewManager(a.storage)
+	a.storageInfo = targetStorage
+
+	builder.InitStorageStructure(a.storage)
+	cli.SuccessPrefix("Cloud storage token saved.")
 }
 
 func (a *App) requireSession(handler func() int) func() int {
@@ -201,9 +451,15 @@ func (a *App) addBranch() int {
 		return 0
 	}
 
+	debugBin, err := cli.AskYesNo("Enable debug logging to file?")
+	if err != nil {
+		cli.ErrorPrefix("Failed to read input: " + err.Error())
+		return 0
+	}
+
 	cli.InfoPrefix("Adding branch...")
 
-	err = builder.AddBranch(a.storageInfo, a.storage, a.branchManager, branchName, controlChannelInfo, controlChannelToken, userID, proxyURL, obfuscateBin)
+	err = builder.AddBranch(a.storageInfo, a.storage, a.branchManager, branchName, controlChannelInfo, controlChannelToken, userID, proxyURL, obfuscateBin, debugBin)
 	if err != nil {
 		cli.ErrorPrefix("Error creating branch: " + err.Error())
 		cli.InfoPrefix("Restoring branch...")
@@ -268,10 +524,10 @@ func (a *App) setCloudStorage() int {
 	}
 	index, _ := strconv.Atoi(choice)
 
-	storage := storage.AvailableStorages[index-1]
+	storageTarget := storage.AvailableStorages[index-1]
 
 	checkToken := func(token string) (bool, error) {
-		tempStorage := storage.Factory(constants.StorageRoot, token)
+		tempStorage := storageTarget.Factory(constants.StorageRoot, token)
 
 		if err := tempStorage.CheckTokenValid(); err != nil {
 			return false, err
@@ -285,7 +541,7 @@ func (a *App) setCloudStorage() int {
 		return 0
 	}
 
-	err = builder.SetCloudStorage(storageToken, storage.Name)
+	err = builder.SetCloudStorage(storageToken, storageTarget.Name)
 
 	if err != nil {
 		cli.ErrorPrefix("Failed to set cloud storage: " + err.Error())
@@ -293,13 +549,13 @@ func (a *App) setCloudStorage() int {
 	}
 	a.storageToken = storageToken
 
-	a.storageFactory = storage.Factory
+	a.storageFactory = storageTarget.Factory
 
 	a.storage = a.storageFactory(constants.StorageRoot, a.storageToken)
 
 	a.branchManager = branch.NewManager(a.storage)
 
-	a.storageInfo = &storage
+	a.storageInfo = &storageTarget
 
 	builder.InitStorageStructure(a.storage)
 

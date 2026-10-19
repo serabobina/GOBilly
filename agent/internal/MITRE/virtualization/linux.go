@@ -1,5 +1,4 @@
 //go:build linux
-// +build linux
 
 package virtualization
 
@@ -64,7 +63,7 @@ func (v *linuxVirtualization) Check() bool {
 		if len(fields) > 0 {
 			var uptime float64
 			fmt.Sscanf(fields[0], "%f", &uptime)
-			if uptime > 900 { // more than 15 mins
+			if uptime > 900 {
 				checksPassed++
 			}
 		}

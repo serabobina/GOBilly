@@ -24,12 +24,13 @@ import (
 )
 
 type VKControlChannel struct {
-	token   string
-	vk      *api.VK
-	mu      sync.Mutex
-	ctx     context.Context
-	cancel  context.CancelFunc
-	running bool
+	token        string
+	vk           *api.VK
+	uploadClient *http.Client
+	mu           sync.Mutex
+	ctx          context.Context
+	cancel       context.CancelFunc
+	running      bool
 }
 
 type vkPayload struct {
@@ -39,16 +40,20 @@ type vkPayload struct {
 func NewVKControlChannel(cfg ControlChannelConfig) (*VKControlChannel, error) {
 	vk := api.NewVK(cfg.Token)
 
+	uploadClient := &http.Client{Timeout: 60 * time.Second}
+
 	if cfg.ProxyURL != "" {
 		proxyURL, err := url.Parse(cfg.ProxyURL)
 		if err != nil {
 			return nil, fmt.Errorf("invalid proxy url: %w", err)
 		}
-		vk.Client = &http.Client{
-			Transport: &http.Transport{
-				Proxy: http.ProxyURL(proxyURL),
-			},
+		transport := &http.Transport{
+			Proxy: http.ProxyURL(proxyURL),
 		}
+		vk.Client = &http.Client{
+			Transport: transport,
+		}
+		uploadClient.Transport = transport
 	}
 
 	_, err := vk.GroupsGetByID(nil)
@@ -57,8 +62,9 @@ func NewVKControlChannel(cfg ControlChannelConfig) (*VKControlChannel, error) {
 	}
 
 	return &VKControlChannel{
-		token: cfg.Token,
-		vk:    vk,
+		token:        cfg.Token,
+		vk:           vk,
+		uploadClient: uploadClient,
 	}, nil
 }
 
@@ -88,15 +94,7 @@ func (v *VKControlChannel) SendMessageWithResult(msg Message) (MessageResult, er
 
 	text := sanitizeHTML(msg.Text)
 	const maxLen = 4096
-	var parts []string
-
-	for len(text) > maxLen {
-		parts = append(parts, text[:maxLen])
-		text = text[maxLen:]
-	}
-	if len(text) > 0 || len(parts) == 0 {
-		parts = append(parts, text)
-	}
+	parts := splitTextRunes(text, maxLen)
 
 	var lastMsgID int
 	for i, part := range parts {
@@ -257,8 +255,7 @@ func (v *VKControlChannel) uploadMultipartFile(filePath string, fieldName string
 	}
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 
-	v.vk.Client.Timeout = 60 * time.Second
-	resp, err := v.vk.Client.Do(req)
+	resp, err := v.uploadClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -438,6 +435,15 @@ func (v *VKControlChannel) Run(ctx context.Context, callbackDataChan CallbackDat
 	v.ctx, v.cancel = context.WithCancel(ctx)
 	v.running = true
 	v.mu.Unlock()
+
+	defer func() {
+		v.mu.Lock()
+		v.running = false
+		v.mu.Unlock()
+		if v.cancel != nil {
+			v.cancel()
+		}
+	}()
 
 	groups, err := v.vk.GroupsGetByID(nil)
 	if err != nil || len(groups) == 0 {

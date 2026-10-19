@@ -73,7 +73,7 @@ func update_function_handler(ctx context.Context, h *handler.Handler, deps *depe
 		return err
 	}
 
-	h.Registry.StartFileCapture(cd.ChatID, func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, fd controlChannel.FileData) error {
+	h.Registry.StartFileCapture(cd.ChatID, cd.FromUser, func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, fd controlChannel.FileData) error {
 		return updateWithFile(ctx, h, deps, fd, initMsgRes)
 	}, true)
 

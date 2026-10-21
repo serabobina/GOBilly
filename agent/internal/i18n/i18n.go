@@ -1,9 +1,14 @@
 package i18n
 
 import (
-	"embed"
+	"bytes"
+	"compress/gzip"
+	"encoding/base64"
 	"fmt"
+	"io"
 	"sync"
+
+	"Billy/agent/internal/injected"
 
 	"github.com/BurntSushi/toml"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
@@ -11,8 +16,18 @@ import (
 	"golang.org/x/text/language/display"
 )
 
-//go:embed locales/*.toml
-var localeFS embed.FS
+func decodeLocale(b64 string) ([]byte, error) {
+	raw, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil {
+		return nil, err
+	}
+	zr, err := gzip.NewReader(bytes.NewReader(raw))
+	if err != nil {
+		return nil, err
+	}
+	defer zr.Close()
+	return io.ReadAll(zr)
+}
 
 var (
 	bundle     *i18n.Bundle
@@ -37,8 +52,16 @@ func Init(defaultLang string) error {
 	for _, tag := range supportedTags {
 		langStr := tag.String()
 
-		path := fmt.Sprintf("locales/active.%s.toml", langStr)
-		if _, err := bundle.LoadMessageFileFS(localeFS, path); err != nil {
+		b64 := injected.LocaleData()[langStr]
+		if b64 == "" {
+			continue
+		}
+
+		raw, err := decodeLocale(b64)
+		if err != nil {
+			return fmt.Errorf("failed to decode %s locale: %w", langStr, err)
+		}
+		if _, err := bundle.ParseMessageFileBytes(raw, fmt.Sprintf("active.%s.toml", langStr)); err != nil {
 			return fmt.Errorf("failed to load %s locale file: %w", langStr, err)
 		}
 

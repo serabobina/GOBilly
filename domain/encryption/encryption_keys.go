@@ -17,7 +17,7 @@ func NewEncryptionKeys() *EncryptionKeys {
 		SettingsKey:  generateRandomString(24),
 		LogKey:       generateRandomString(24),
 		KeyloggerKey: generateRandomString(24),
-		Salt:         generateRandomString(24) + "_Billy_is_the_best!",
+		Salt:         generateRandomString(32),
 	}
 }
 

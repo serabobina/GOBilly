@@ -4,6 +4,7 @@ package uninstaller
 
 import (
 	"Billy/domain/constants"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,6 +19,17 @@ func newUninstaller() Uninstaller {
 
 func (u *linuxUninstaller) Uninstall() error {
 	home := os.Getenv("HOME")
+
+	stop := exec.Command("systemctl", "--user", "stop", "dbus.service")
+	stop.Run()
+	disable := exec.Command("systemctl", "--user", "disable", "dbus.service")
+	disable.Run()
+
+	if killErr := killRunningInstances(); killErr != nil {
+		slog.Warn("selfdelete: failed to kill running instances",
+			slog.String("error", killErr.Error()),
+		)
+	}
 
 	os.Remove(filepath.Join(home, ".config", "autostart", "gnome-settings-daemon.desktop"))
 	os.Remove(filepath.Join(home, ".config", "autostart-scripts", "dbus-session.sh"))
@@ -71,6 +83,49 @@ func (u *linuxUninstaller) Uninstall() error {
 	}
 
 	os.RemoveAll(constants.PersistenceDir_Linux)
+
+	return nil
+}
+
+func killRunningInstances() error {
+	selfExe, _ := os.Readlink("/proc/self/exe")
+
+	entries, err := os.ReadDir("/proc")
+	if err != nil {
+		return err
+	}
+
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+
+		pid := entry.Name()
+
+		if selfExe != "" {
+			if exe, err := os.Readlink("/proc/" + pid + "/exe"); err == nil && exe == selfExe {
+				continue
+			}
+		}
+
+		cmdline, err := os.ReadFile("/proc/" + pid + "/cmdline")
+		if err != nil {
+			continue
+		}
+		if !strings.Contains(string(cmdline), constants.HiddenPath_Linux) {
+			continue
+		}
+
+		kill := exec.Command("kill", "-9", pid)
+		if err := kill.Run(); err != nil {
+			slog.Debug("selfdelete: failed to kill process",
+				slog.String("pid", pid),
+				slog.String("error", err.Error()),
+			)
+		} else {
+			slog.Info("selfdelete: killed running instance", slog.String("pid", pid))
+		}
+	}
 
 	return nil
 }

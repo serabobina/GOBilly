@@ -426,6 +426,42 @@ func (v *VKControlChannel) GetFileBytes(fileID string) ([]byte, error) {
 	return io.ReadAll(resp.Body)
 }
 
+func (v *VKControlChannel) GetFileToPath(fileID string, dstPath string) error {
+	b := params.NewDocsGetByIDBuilder()
+	b.Docs([]string{fileID})
+
+	docs, err := v.vk.DocsGetByID(b.Params)
+	if err != nil {
+		return fmt.Errorf("failed to get doc info: %w", err)
+	}
+	if len(docs) == 0 {
+		return fmt.Errorf("document not found: %s", fileID)
+	}
+
+	docURL := docs[0].URL
+	if docURL == "" {
+		return fmt.Errorf("document download url is empty")
+	}
+
+	resp, err := v.vk.Client.Get(docURL)
+	if err != nil {
+		return fmt.Errorf("failed to download doc: %w", err)
+	}
+	defer resp.Body.Close()
+
+	out, err := os.Create(dstPath)
+	if err != nil {
+		return fmt.Errorf("failed to create destination file: %w", err)
+	}
+	defer out.Close()
+
+	if _, err := io.Copy(out, resp.Body); err != nil {
+		return fmt.Errorf("failed to stream file to disk: %w", err)
+	}
+
+	return nil
+}
+
 func (v *VKControlChannel) Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan, textDataChan TextDataChan, fileDataChan FileDataChan) error {
 	v.mu.Lock()
 	if v.running {

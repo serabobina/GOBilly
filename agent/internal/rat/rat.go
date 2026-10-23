@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"time"
 )
 
 func Run() {
@@ -21,20 +22,31 @@ func Run() {
 		os.Exit(0)
 	}
 
+	lockFile, acquired := acquireSingleInstance()
+	if !acquired {
+		slog.Info("[!] Another instance detected, exiting")
+		os.Exit(0)
+	}
+	defer lockFile.Close()
+
 	if !persistence.New().CheckExists() {
 		if err := selfInstalling(); err != nil {
-			slog.Error(fmt.Sprintf("self installation failed: %v", err))
+			slog.Error("self installation failed", slog.Any("error", err))
 		}
 		os.Exit(0)
 	}
 
 	defer func() {
 		if r := recover(); r != nil {
-			slog.Error(fmt.Sprintf("panic recovered: %v", r))
+			slog.Error("panic recovered", slog.Any("panic", r))
 		}
 	}()
 
-	deps, _ := dependencies.NewDependencies()
+	deps, err := dependencies.NewDependencies()
+	if err != nil {
+		slog.Error("failed to initialize dependencies", slog.Any("error", err))
+		os.Exit(0)
+	}
 
 	defer deps.Close()
 
@@ -45,9 +57,10 @@ func Run() {
 
 	modCoreService := modcore.New(deps)
 
+	start := time.Now()
 	slog.Info("Starting ModCore subsystem...")
 	if err := modCoreService.Start(ctx); err != nil {
-		slog.Error(fmt.Sprintf("Critical error in ModCore: %v", err))
+		slog.Error("critical error in ModCore", slog.Any("error", err), slog.Duration("uptime", time.Since(start)))
 	}
 }
 

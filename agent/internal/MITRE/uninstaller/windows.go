@@ -26,11 +26,10 @@ func (u *windowsUninstaller) Uninstall() error {
 		`Software\Microsoft\Windows NT\CurrentVersion\Windows`,
 	}
 	valueNames := []string{
-		constants.RunValueName_Windows, // "CrashReporter Update"
+		constants.RunValueName_Windows,
 		"CrashReporter",
 		"CrashReporterUpdate",
 		"load",
-		// artifacts of the pre-merge profile (compat cleanup)
 		"Windows Security Health",
 		"WindowsUpdate",
 	}
@@ -44,10 +43,8 @@ func (u *windowsUninstaller) Uninstall() error {
 	}
 
 	os.Remove(constants.StartupLnkPath_Windows)
-	// pre-merge profile lnk (compat cleanup)
 	os.Remove(filepath.Join(constants.StartupDir_Windows, "WindowsSecurity.lnk"))
 
-	// scheduled task existed only in the pre-merge profile (compat cleanup)
 	task := exec.Command("schtasks", "/delete", "/tn", "WindowsSecurityHealth", "/f")
 	task.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
 	_ = task.Run()

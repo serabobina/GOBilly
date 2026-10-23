@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -29,14 +30,6 @@ func GetModule() *handler.Module {
 		Handler: browse_entry_handler,
 	}
 
-	downloadCmd := &handler.DocFunction{
-		Name:          "download",
-		Preview:       "Files_module.Download_function.Preview",
-		Documentation: "Files_module.Download_function.Documentation",
-		Command:       "/download",
-		Handler:       download_command_handler,
-	}
-
 	uploadCmd := &handler.DocFunction{
 		Name:          "upload",
 		Preview:       "Files_module.Upload_function.Preview",
@@ -53,10 +46,18 @@ func GetModule() *handler.Module {
 		Handler:       fileinfo_command_handler,
 	}
 
+	receiveCmd := &handler.DocFunction{
+		Name:          "recvfile",
+		Preview:       "Files_module.Receive_function.Preview",
+		Documentation: "Files_module.Receive_function.Documentation",
+		Command:       "/recvfile",
+		Handler:       receive_command_handler,
+	}
+
 	m.AddCallbackFunction(browseFunc)
-	m.AddDocFunction(downloadCmd)
 	m.AddDocFunction(uploadCmd)
 	m.AddDocFunction(getInfoCmd)
+	m.AddDocFunction(receiveCmd)
 
 	return m
 }
@@ -200,28 +201,6 @@ func delete_file(ctx context.Context, h *handler.Handler, deps *dependencies.Dep
 	return render_dir(ctx, h, deps, cd, cf, filepath.Dir(path), 0)
 }
 
-func download_command_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
-	args := strings.Fields(cd.Args)
-	if len(args) < 2 {
-		return deps.ControlChannel.SendMessage(controlChannel.Message{
-			ChatID:      cd.ChatID,
-			Text:        i18n.T("Errors.InvalidArgs"),
-			ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
-		})
-	}
-	href := args[0]
-	path := strings.Join(args[1:], " ")
-
-	if err := download_file(ctx, h, deps, cd.ChatID, href, path); err != nil {
-		return err
-	}
-	return deps.ControlChannel.SendMessage(controlChannel.Message{
-		ChatID:      cd.ChatID,
-		Text:        i18n.Tf("Files_module.Download_function.Success", map[string]any{"Path": path}),
-		ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
-	})
-}
-
 func upload_command_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
 	path := strings.TrimSpace(cd.Args)
 	if path == "" {
@@ -342,11 +321,25 @@ func upload_file(ctx context.Context, h *handler.Handler, deps *dependencies.Dep
 		}
 
 		if err := deps.CloudStorage.Upload(ctx, path, remotePath); err != nil {
+			slog.Warn("cloud upload failed",
+				slog.String("path", path),
+				slog.String("remote_path", remotePath),
+				slog.Int64("bytes", info.Size()),
+				slog.String("chat_id", chatID),
+				slog.String("error", err.Error()),
+			)
 			return deps.ControlChannel.EditMessage(statusMsg.MessageID, controlChannel.Message{
 				ChatID: chatID,
 				Text:   i18n.Tf("Files_module.Browse_function.UploadError", map[string]any{"Error": err.Error()}),
 			})
 		}
+
+		slog.Info("file uploaded to cloud storage",
+			slog.String("path", path),
+			slog.String("remote_path", remotePath),
+			slog.Int64("bytes", info.Size()),
+			slog.String("chat_id", chatID),
+		)
 
 		return deps.ControlChannel.EditMessage(statusMsg.MessageID, controlChannel.Message{
 			ChatID: chatID,
@@ -358,21 +351,31 @@ func upload_file(ctx context.Context, h *handler.Handler, deps *dependencies.Dep
 	prs.Send()
 	defer prs.Close()
 
-	data, err := os.ReadFile(path)
-	if err != nil {
+	msg := controlChannel.MediaMessage{
+		ChatID:   chatID,
+		FilePath: path,
+		FileName: filepath.Base(path),
+	}
+
+	if err := deps.ControlChannel.SendDocument(msg); err != nil {
+		slog.Error("file upload to chat failed",
+			slog.String("path", path),
+			slog.String("chat_id", chatID),
+			slog.String("error", err.Error()),
+		)
 		return err
 	}
 
-	msg := controlChannel.MediaMessage{
-		ChatID:    chatID,
-		FileBytes: data,
-		FileName:  filepath.Base(path),
-	}
-
-	return deps.ControlChannel.SendDocument(msg)
+	slog.Info("file sent to chat",
+		slog.String("path", path),
+		slog.Int64("bytes", info.Size()),
+		slog.String("chat_id", chatID),
+	)
+	return nil
 }
 
 func download_file(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, chatID, href, path string) error {
+	start := time.Now()
 	prs := utils.NewProcessing(deps, chatID)
 	prs.Send()
 	defer prs.Close()
@@ -387,11 +390,23 @@ func download_file(ctx context.Context, h *handler.Handler, deps *dependencies.D
 	}
 	resp, err := client.Do(req)
 	if err != nil {
+		slog.Warn("file download request failed",
+			slog.String("url", href),
+			slog.String("chat_id", chatID),
+			slog.String("error", err.Error()),
+			slog.Duration("latency", time.Since(start)),
+		)
 		return err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
+		slog.Warn("file download got non-OK status",
+			slog.String("url", href),
+			slog.Int("status", resp.StatusCode),
+			slog.String("chat_id", chatID),
+			slog.Duration("latency", time.Since(start)),
+		)
 		return deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: chatID,
 			Text:   fmt.Sprintf("HTTP Error: %s", resp.Status),
@@ -408,11 +423,141 @@ func download_file(ctx context.Context, h *handler.Handler, deps *dependencies.D
 		return err
 	}
 
-	_, err = io.Copy(out, resp.Body)
+	n, err := io.Copy(out, resp.Body)
 	out.Close()
+	if err != nil {
+		slog.Warn("file download failed mid-stream",
+			slog.String("url", href),
+			slog.String("path", path),
+			slog.Int64("bytes_copied", n),
+			slog.String("chat_id", chatID),
+			slog.String("error", err.Error()),
+			slog.Duration("latency", time.Since(start)),
+		)
+		return err
+	}
+
+	slog.Info("file downloaded",
+		slog.String("url", href),
+		slog.String("path", path),
+		slog.Int64("bytes", n),
+		slog.String("chat_id", chatID),
+		slog.Duration("latency", time.Since(start)),
+	)
+
+	return nil
+}
+
+func receive_command_handler(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, cd controlChannel.CommandData, df *handler.DocFunction) error {
+	dstDir := strings.TrimSpace(cd.Args)
+
+	if dstDir == "" {
+		home, err := os.UserHomeDir()
+		if err != nil || home == "" {
+			home = "/"
+		}
+		dstDir = home
+	}
+
+	if info, err := os.Stat(dstDir); err != nil || !info.IsDir() {
+		return deps.ControlChannel.SendMessage(controlChannel.Message{
+			ChatID:      cd.ChatID,
+			Text:        i18n.Tf("Files_module.Receive_function.InvalidDir", map[string]any{"Path": dstDir}),
+			ReplyMarkup: utils.GetDefaultKeyboard(df.Parent.BackName),
+		})
+	}
+
+	initMsg, err := deps.ControlChannel.SendMessageWithResult(controlChannel.Message{
+		ChatID: cd.ChatID,
+		Text:   i18n.Tf("Files_module.Receive_function.Waiting", map[string]any{"Path": dstDir}),
+		ReplyMarkup: &controlChannel.ReplyMarkup{
+			Buttons: []controlChannel.Button{
+				utils.GetCancelFileCaptureButton(),
+			},
+		},
+	})
 	if err != nil {
 		return err
 	}
 
+	h.Registry.StartFileCapture(cd.ChatID, cd.FromUser, func(ctx context.Context, h *handler.Handler, deps *dependencies.Dependencies, fd controlChannel.FileData) error {
+		return receive_file(ctx, deps, fd, dstDir, initMsg)
+	}, true)
+
 	return nil
+}
+
+func receive_file(ctx context.Context, deps *dependencies.Dependencies, fd controlChannel.FileData, dstDir string, initMsg controlChannel.MessageResult) error {
+	start := time.Now()
+
+	_ = deps.ControlChannel.DeleteMessage(initMsg.MessageID, fd.ChatID)
+
+	name := fd.FileName
+	if name == "" {
+		name = fmt.Sprintf("file_%s", fd.FileID)
+	}
+	name = filepath.Base(name)
+	if name == "." || name == ".." || name == string(filepath.Separator) {
+		name = "received_file"
+	}
+
+	dstPath := filepath.Join(dstDir, name)
+	ext := filepath.Ext(name)
+	base := strings.TrimSuffix(name, ext)
+	for i := 1; ; i++ {
+		if _, err := os.Stat(dstPath); os.IsNotExist(err) {
+			break
+		}
+		dstPath = filepath.Join(dstDir, fmt.Sprintf("%s (%d)%s", base, i, ext))
+	}
+	statusMsg, err := deps.ControlChannel.SendMessageWithResult(controlChannel.Message{
+		ChatID: fd.ChatID,
+		Text:   i18n.Tf("Files_module.Receive_function.Downloading", map[string]any{"Name": name}),
+	})
+	if err != nil {
+		return err
+	}
+
+	err = deps.ControlChannel.GetFileToPath(fd.FileID, dstPath)
+
+	_ = deps.ControlChannel.DeleteMessage(statusMsg.MessageID, fd.ChatID)
+
+	if err != nil {
+		os.Remove(dstPath)
+
+		slog.Warn("receive file failed",
+			slog.String("file_id", fd.FileID),
+			slog.String("path", dstPath),
+			slog.String("chat_id", fd.ChatID),
+			slog.String("error", err.Error()),
+			slog.Duration("latency", time.Since(start)),
+		)
+
+		return deps.ControlChannel.SendMessage(controlChannel.Message{
+			ChatID: fd.ChatID,
+			Text:   i18n.Tf("Files_module.Receive_function.Error", map[string]any{"Error": err.Error()}),
+		})
+	}
+
+	var size int64
+	if info, statErr := os.Stat(dstPath); statErr == nil {
+		size = info.Size()
+	}
+
+	slog.Info("file received to device",
+		slog.String("file_id", fd.FileID),
+		slog.String("path", dstPath),
+		slog.Int64("bytes", size),
+		slog.String("chat_id", fd.ChatID),
+		slog.Duration("latency", time.Since(start)),
+	)
+
+	return deps.ControlChannel.SendMessage(controlChannel.Message{
+		ChatID: fd.ChatID,
+		Text: i18n.Tf("Files_module.Receive_function.Success", map[string]any{
+			"Name": name,
+			"Path": dstPath,
+			"Size": fmt.Sprintf("%.2f MB", float64(size)/1024.0/1024.0),
+		}),
+	})
 }

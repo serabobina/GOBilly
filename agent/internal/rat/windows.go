@@ -4,11 +4,16 @@ package rat
 
 import (
 	"Billy/agent/internal/pathutil"
+	"os"
 	"os/exec"
 	"time"
 
 	"golang.org/x/sys/windows"
 )
+
+func acquireSingleInstance() (*os.File, bool) {
+	return nil, true
+}
 
 func relaunch(path string) error {
 	cmd := exec.Command(path)

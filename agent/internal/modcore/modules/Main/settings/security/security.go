@@ -48,6 +48,8 @@ func selfDelete_function_handler(ctx context.Context, h *handler.Handler, deps *
 	}
 	deps.ControlChannel.SendMessage(m)
 
+	_ = deps.ControlChannel.Stop()
+
 	deps.Close()
 
 	err := uninstaller.New().Uninstall()

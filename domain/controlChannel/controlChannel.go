@@ -87,6 +87,7 @@ type ControlChannel interface {
 	SendAudio(msg MediaMessage) error
 	SendPhoto(msg MediaMessage) error
 	GetFileBytes(fileID string) ([]byte, error)
+	GetFileToPath(fileID string, dstPath string) error
 	Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan, textDataChan TextDataChan, fileDataChan FileDataChan) error
 	Stop() error
 	GetPaginationLimit() int

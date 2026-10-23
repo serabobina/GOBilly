@@ -293,7 +293,7 @@ func (h *Handler) handleFileData(deps *dependencies.Dependencies, fd controlChan
 		h.Registry.StopFileCapture(fd.ChatID)
 	}
 
-	if err := SafeExecute(func(ctx context.Context) error { return capture.Handler(ctx, h, deps, fd) }); err != nil {
+	if err := SafeExecuteLong(func(ctx context.Context) error { return capture.Handler(ctx, h, deps, fd) }); err != nil {
 		deps.ControlChannel.SendMessage(controlChannel.Message{
 			ChatID: fd.ChatID,
 			Text: i18n.Tf("Handler.Error", map[string]string{

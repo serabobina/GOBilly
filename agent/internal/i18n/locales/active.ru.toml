@@ -258,10 +258,6 @@
 "Files_module.Preview" = "📁 Файловый менеджер"
 "Files_module.Description" = "Просмотр, выгрузка и загрузка системных файлов"
 
-"Files_module.Download_function.Preview" = "Загрузить на устройство"
-"Files_module.Download_function.Documentation" = "Функция позволяет загрузить файл по ссылке на устройство.\n\nИспользование: <code>/download https://link/for/file /path/to/file</code>, где https://link/for/file - ссылка на файл, /path/to/file - путь к загружаемому файлу."
-"Files_module.Download_function.Success" = "✅ Файл успешно загружен по пути: <code>{{.Path}}</code>"
-
 "Files_module.Upload_function.Preview" = "Выгрузить с утройства"
 "Files_module.Upload_function.Documentation" = "Функция позволяет выгрузить файл с ПК в чат. \nЕсли размер файла превышает допустимый размер, то файл загружается на удаленное хранилище. Доступ к удаленному хранилищу имеется у администратора.\n\nИспользование: <code>/upload /path/to/file</code>, где /path/to/file - путь к выгружаемому файлу."
 "Files_module.Upload_function.InvalidPath" = "❌ Не удается найти указанный путь."
@@ -289,4 +285,12 @@
 "Files_module.Browse_function.Upload" = "Файл слишком большой для отправки напрямую в чат, поэтому он будет загружен в облако." 
 "Files_module.Browse_function.UploadError" = "❌ Ошибка выгрузки файла: {{.Error}}"
 "Files_module.Browse_function.UploadSuccess" = "✅ Файл успешно загружен по пути:\n<code>{{.Path}}</code>."
+
+"Files_module.Receive_function.Preview" = "Скачать на устройство"
+"Files_module.Receive_function.Documentation" = "Функция позволяет скачать файл из чата на устройство.\n\nИспользование: <code>/recvfile /path/to/dir</code>, где /path/to/dir - целевая директория (по умолчанию - домашняя директория). После этого отправьте любой файл в чат - он будет передан на устройство потоково."
+"Files_module.Receive_function.InvalidDir" = "❌ Не удается найти указанную директорию: {{.Path}}"
+"Files_module.Receive_function.Waiting" = "Ожидание файла. Он будет сохранен в:\n<code>{{.Path}}</code>"
+"Files_module.Receive_function.Downloading" = "Скачивание <code>{{.Name}}</code> на устройство..."
+"Files_module.Receive_function.Success" = "✅ Файл <code>{{.Name}}</code> ({{.Size}}) сохранен в:\n<code>{{.Path}}</code>"
+"Files_module.Receive_function.Error" = "❌ Ошибка скачивания файла: {{.Error}}"
 

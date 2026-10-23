@@ -85,16 +85,10 @@ func hresultFailed(hr uintptr) bool {
 	return int32(hr) < 0
 }
 
-// writeShortcut creates a Windows Shell Link (.lnk) in-process through the
-// IShellLinkW/IPersistFile COM interfaces. Unlike the previous VBS variant it
-// never spawns cscript.exe, cmd.exe or any other child process.
 func writeShortcut(lnkPath, targetPath, workingDir, description string) error {
-	// All COM apartment calls must stay on a single OS thread.
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 
-	// RPC_E_CHANGED_MODE (already initialized in another apartment mode) is
-	// benign for CoCreateInstance, so a failed CoInitializeEx is tolerated.
 	hr, _, _ := procCoInitializeEx.Call(0, coinitApartmentThreaded)
 	if !hresultFailed(hr) {
 		defer procCoUninitialize.Call()
@@ -174,7 +168,7 @@ func writeShortcut(lnkPath, targetPath, workingDir, description string) error {
 	if hr, _, _ := syscall.SyscallN(persistVtable.save,
 		uintptr(unsafe.Pointer(persist)),
 		uintptr(unsafe.Pointer(lnkPtr)),
-		1, // fRemember: persist the shortcut under lnkPath
+		1,
 	); hresultFailed(hr) {
 		return fmt.Errorf("IPersistFile::Save failed: 0x%08X", uint32(hr))
 	}

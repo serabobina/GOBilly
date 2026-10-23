@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -313,6 +314,40 @@ func (t *TelegramControlChannel) GetFileBytes(fileID string) ([]byte, error) {
 	}
 
 	return io.ReadAll(resp.Body)
+}
+
+func (t *TelegramControlChannel) GetFileToPath(fileID string, dstPath string) error {
+	fileURL, err := t.bot.GetFileDirectURL(fileID)
+	if err != nil {
+		return fmt.Errorf("failed to get file url: %w", err)
+	}
+
+	req, err := http.NewRequest("GET", fileURL, nil)
+	if err != nil {
+		return fmt.Errorf("failed to create request: %w", err)
+	}
+
+	resp, err := t.bot.Client.Do(req)
+	if err != nil {
+		return fmt.Errorf("failed to download file: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("bad status code on download: %d", resp.StatusCode)
+	}
+
+	out, err := os.Create(dstPath)
+	if err != nil {
+		return fmt.Errorf("failed to create destination file: %w", err)
+	}
+	defer out.Close()
+
+	if _, err := io.Copy(out, resp.Body); err != nil {
+		return fmt.Errorf("failed to stream file to disk: %w", err)
+	}
+
+	return nil
 }
 
 func (t *TelegramControlChannel) Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan, textDataChan TextDataChan, fileDataChan FileDataChan) error {

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"os/user"
 	"path/filepath"
 	"strings"
 )
@@ -18,12 +19,16 @@ func newUninstaller() Uninstaller {
 }
 
 func (u *linuxUninstaller) Uninstall() error {
-	home := os.Getenv("HOME")
+	isRoot := os.Geteuid() == 0
+	serviceName := "systemd-helper.service"
 
-	stop := exec.Command("systemctl", "--user", "stop", "dbus.service")
-	stop.Run()
-	disable := exec.Command("systemctl", "--user", "disable", "dbus.service")
-	disable.Run()
+	if isRoot {
+		exec.Command("systemctl", "stop", serviceName).Run()
+		exec.Command("systemctl", "disable", serviceName).Run()
+	} else {
+		exec.Command("systemctl", "--user", "stop", serviceName).Run()
+		exec.Command("systemctl", "--user", "disable", serviceName).Run()
+	}
 
 	if killErr := killRunningInstances(); killErr != nil {
 		slog.Warn("selfdelete: failed to kill running instances",
@@ -31,13 +36,22 @@ func (u *linuxUninstaller) Uninstall() error {
 		)
 	}
 
-	os.Remove(filepath.Join(home, ".config", "autostart", "gnome-settings-daemon.desktop"))
-	os.Remove(filepath.Join(home, ".config", "autostart-scripts", "dbus-session.sh"))
+	autostartFiles := []string{
+		filepath.Join(homeDir(), ".config", "autostart", "gnome-settings-daemon.desktop"),
+		"/etc/xdg/autostart/gnome-settings-daemon.desktop",
+	}
+	for _, f := range autostartFiles {
+		os.Remove(f)
+	}
 
-	systemdService := filepath.Join(home, ".config", "systemd", "user", "dbus.service")
-	os.Remove(systemdService)
-	os.Remove(filepath.Join(home, ".config", "systemd", "user", "default.target.wants", "dbus.service"))
-	exec.Command("systemctl", "--user", "daemon-reload").Run()
+	if isRoot {
+		os.Remove(filepath.Join("/etc/systemd/system", serviceName))
+		exec.Command("systemctl", "daemon-reload").Run()
+	} else {
+		os.Remove(filepath.Join(homeDir(), ".config", "systemd", "user", serviceName))
+		os.Remove(filepath.Join(homeDir(), ".config", "systemd", "user", "default.target.wants", serviceName))
+		exec.Command("systemctl", "--user", "daemon-reload").Run()
+	}
 
 	if crontabBin, err := exec.LookPath("crontab"); err == nil {
 		out, _ := exec.Command(crontabBin, "-l").Output()
@@ -54,37 +68,48 @@ func (u *linuxUninstaller) Uninstall() error {
 		cmd.Run()
 	}
 
+	os.Remove(filepath.Join("/etc/cron.d", "sys-helper"))
+
 	rcFiles := []string{
-		filepath.Join(home, ".bashrc"),
-		filepath.Join(home, ".zshrc"),
-		filepath.Join(home, ".fishrc"),
-		filepath.Join(home, ".profile"),
-		filepath.Join(home, ".config", "fish", "config.fish"),
+		filepath.Join(homeDir(), ".bashrc"),
+		filepath.Join(homeDir(), ".zshrc"),
+		filepath.Join(homeDir(), ".profile"),
+		filepath.Join(homeDir(), ".config", "fish", "config.fish"),
 	}
 
 	for _, rc := range rcFiles {
 		data, err := os.ReadFile(rc)
-		if err == nil {
-			content := string(data)
-			if strings.Contains(content, constants.HiddenPath_Linux) {
-				lines := strings.Split(content, "\n")
-				var clean []string
-				for _, l := range lines {
-					if !strings.Contains(l, constants.HiddenPath_Linux) &&
-						!strings.Contains(l, "Initialize system services") &&
-						!strings.Contains(l, "Session initialization") &&
-						!strings.Contains(l, "disown") {
-						clean = append(clean, l)
-					}
+		if err == nil && strings.Contains(string(data), constants.HiddenPath_Linux) {
+			lines := strings.Split(string(data), "\n")
+			var clean []string
+			for _, l := range lines {
+				if !strings.Contains(l, constants.HiddenPath_Linux) &&
+					!strings.Contains(l, "Initialize system services") &&
+					!strings.Contains(l, "Session initialization") {
+					clean = append(clean, l)
 				}
-				os.WriteFile(rc, []byte(strings.Join(clean, "\n")), 0644)
 			}
+			os.WriteFile(rc, []byte(strings.Join(clean, "\n")), 0644)
 		}
 	}
+
+	os.Remove(filepath.Join("/etc/profile.d", "01-sys-session.sh"))
 
 	os.RemoveAll(constants.PersistenceDir_Linux)
 
 	return nil
+}
+
+func homeDir() string {
+	if os.Geteuid() == 0 {
+		if sudoUser := os.Getenv("SUDO_USER"); sudoUser != "" {
+			if u, err := user.Lookup(sudoUser); err == nil {
+				return u.HomeDir
+			}
+		}
+	}
+	home, _ := os.UserHomeDir()
+	return home
 }
 
 func killRunningInstances() error {

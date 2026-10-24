@@ -211,6 +211,10 @@ func (y *YandexStorage) Delete(path string, permanently bool) error {
 	}
 	defer resp.Body.Close()
 
+	if resp.StatusCode == http.StatusNotFound {
+		return nil
+	}
+
 	if resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusAccepted {
 		return fmt.Errorf("failed to delete, status: %d", resp.StatusCode)
 	}

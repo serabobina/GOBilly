@@ -49,4 +49,3 @@ func cleanupOriginal(originalPath string) error {
 	}
 	return os.Remove(originalPath)
 }
-

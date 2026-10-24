@@ -8,7 +8,9 @@ import (
 	"Billy/agent/internal/dependencies"
 	"Billy/agent/internal/logger"
 	"Billy/agent/internal/modcore"
+	"Billy/domain/errs"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -42,26 +44,67 @@ func Run() {
 		}
 	}()
 
-	deps, err := dependencies.NewDependencies()
-	if err != nil {
-		slog.Error("failed to initialize dependencies", slog.Any("error", err))
-		os.Exit(0)
-	}
-
-	defer deps.Close()
-
 	guardprocesses.New().BackgroundTasks()
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	modCoreService := modcore.New(deps)
+	for attempt := 0; ; attempt++ {
+		if ctx.Err() != nil {
+			return
+		}
 
-	start := time.Now()
-	slog.Info("Starting ModCore subsystem...")
-	if err := modCoreService.Start(ctx); err != nil {
+		start := time.Now()
+		slog.Info("Starting ModCore subsystem...")
+
+		err := runOnce(ctx)
+		if errors.Is(err, errs.ErrConfigIsNotConfigured) {
+			slog.Error("agent is not configured", slog.Any("error", err))
+			os.Exit(0)
+		}
+
 		slog.Error("critical error in ModCore", slog.Any("error", err), slog.Duration("uptime", time.Since(start)))
+
+		if ctx.Err() != nil {
+			return
+		}
+
+		delay := retryDelay(attempt)
+		slog.Info("waiting before retry", slog.Duration("delay", delay))
+
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(delay):
+		}
 	}
+}
+
+func runOnce(ctx context.Context) error {
+	deps, err := dependencies.NewDependencies()
+	if err != nil {
+		return err
+	}
+	defer deps.Close()
+
+	return modcore.New(deps).Start(ctx)
+}
+
+func retryDelay(attempt int) time.Duration {
+	const (
+		base = 5 * time.Second
+		max  = 5 * time.Minute
+	)
+
+	delay := base
+	for i := 0; i < attempt && delay < max; i++ {
+		delay *= 2
+	}
+	if delay > max {
+		delay = max
+	}
+
+	return delay
 }
 
 func selfInstalling() error {

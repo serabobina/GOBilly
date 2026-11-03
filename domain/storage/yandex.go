@@ -155,8 +155,8 @@ func (y *YandexStorage) Download(ctx context.Context, remotePath, localPath stri
 	}
 	req.Header.Set("Authorization", "OAuth "+y.Token)
 
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	linkClient := &http.Client{Timeout: 20 * time.Second}
+	resp, err := linkClient.Do(req)
 	if err != nil {
 		return err
 	}
@@ -178,11 +178,17 @@ func (y *YandexStorage) Download(ctx context.Context, remotePath, localPath stri
 		return err
 	}
 
-	fileResp, err := client.Do(fileReq)
+	downloadClient := &http.Client{}
+	fileResp, err := downloadClient.Do(fileReq)
 	if err != nil {
 		return err
 	}
 	defer fileResp.Body.Close()
+
+	if fileResp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(io.LimitReader(fileResp.Body, 512))
+		return fmt.Errorf("file download failed with status: %d, body: %s", fileResp.StatusCode, strings.TrimSpace(string(body)))
+	}
 
 	if err := os.MkdirAll(filepath.Dir(localPath), 0755); err != nil {
 		return err
@@ -377,31 +383,39 @@ func (y *YandexStorage) GetPublicLink(path string) (string, error) {
 	}
 
 	metaURL := fmt.Sprintf("https://cloud-api.yandex.net/v1/disk/resources?path=%s", escapedPath)
-	metaReq, _ := http.NewRequest("GET", metaURL, nil)
-	metaReq.Header.Set("Authorization", "OAuth "+y.Token)
-
-	metaResp, err := client.Do(metaReq)
-	if err != nil {
-		return "", fmt.Errorf("meta request failed: %w", err)
-	}
-	defer metaResp.Body.Close()
-
-	if metaResp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("failed to get metadata, status: %d", metaResp.StatusCode)
-	}
 
 	var result struct {
 		PublicURL string `json:"public_url"`
 	}
-	if err := json.NewDecoder(metaResp.Body).Decode(&result); err != nil {
-		return "", fmt.Errorf("failed to decode response: %w", err)
+
+	for attempt := 0; attempt < 10; attempt++ {
+		time.Sleep(500 * time.Millisecond)
+
+		metaReq, _ := http.NewRequest("GET", metaURL, nil)
+		metaReq.Header.Set("Authorization", "OAuth "+y.Token)
+
+		metaResp, err := client.Do(metaReq)
+		if err != nil {
+			return "", fmt.Errorf("meta request failed: %w", err)
+		}
+
+		if metaResp.StatusCode != http.StatusOK {
+			metaResp.Body.Close()
+			return "", fmt.Errorf("failed to get metadata, status: %d", metaResp.StatusCode)
+		}
+
+		err = json.NewDecoder(metaResp.Body).Decode(&result)
+		metaResp.Body.Close()
+		if err != nil {
+			return "", fmt.Errorf("failed to decode response: %w", err)
+		}
+
+		if result.PublicURL != "" {
+			return result.PublicURL, nil
+		}
 	}
 
-	if result.PublicURL == "" {
-		return "", fmt.Errorf("public url is empty in response")
-	}
-
-	return result.PublicURL, nil
+	return "", fmt.Errorf("public url is empty in response after retries")
 }
 
 func (y *YandexStorage) CleanTrash() error {

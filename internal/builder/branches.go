@@ -318,27 +318,26 @@ func DeleteBranch(storage storage.CloudStorage, branchManager *branch.Manager, b
 		return err
 	}
 
-	var branch *branch.Branch
+	var target *branch.Branch
 	for _, b := range branches {
 		if b.Name == branchName {
-			branch = b
+			target = b
 		}
 	}
 
-	if branch == nil {
+	if target == nil {
 		return errs.ErrStorageInvalidBranchName
 	}
 
-	if err := branchManager.Delete(branch.Name); err != nil {
+	if err := storage.Delete(target.Path, true); err != nil {
 		return err
 	}
 
-	if err := storage.Delete(branch.Path, true); err != nil {
+	if err := branchManager.Delete(target.Name); err != nil {
 		return err
 	}
 
-	return deleteSavedBranch(branch)
-
+	return deleteSavedBranch(target)
 }
 
 func cleanBrokenBranches(storage storage.CloudStorage, branchManager *branch.Manager) error {
@@ -366,7 +365,9 @@ func cleanBrokenBranches(storage storage.CloudStorage, branchManager *branch.Man
 	}
 
 	for _, b := range branches_to_clean {
-		storage.Delete(filepath.Join(constants.BranchesDir, b), true)
+		if err := storage.Delete(filepath.Join(constants.BranchesDir, b), true); err != nil {
+			fmt.Printf("warning: failed to clean broken branch dir %s: %v\n", b, err)
+		}
 	}
 
 	return nil

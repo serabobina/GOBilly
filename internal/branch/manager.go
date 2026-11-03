@@ -6,10 +6,12 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"sync"
 	"time"
 )
 
 type Manager struct {
+	mu      sync.Mutex
 	storage storage.CloudStorage
 }
 
@@ -72,6 +74,9 @@ func (m *Manager) BranchExists(name string) (bool, error) {
 }
 
 func (m *Manager) Create(branch *Branch) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	branches, err := m.GetBranches()
 	if err != nil {
 		return err
@@ -88,17 +93,27 @@ func (m *Manager) Create(branch *Branch) error {
 }
 
 func (m *Manager) Delete(name string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	branches, err := m.GetBranches()
 	if err != nil {
 		return err
 	}
 
+	found := false
 	newBranches := []*Branch{}
 
 	for _, b := range branches {
 		if b.Name != name {
 			newBranches = append(newBranches, b)
+		} else {
+			found = true
 		}
+	}
+
+	if !found {
+		return errs.ErrStorageInvalidBranchName
 	}
 
 	return m.save(newBranches)

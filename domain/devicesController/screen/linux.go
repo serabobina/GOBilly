@@ -5,9 +5,8 @@ package screen
 import (
 	"Billy/domain/constants"
 	"Billy/domain/errs"
+	"Billy/domain/ffmpeg"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"os/exec"
 	"strconv"
@@ -32,27 +31,7 @@ func getFFmpegPath() (string, error) {
 }
 
 func (s *linuxScreen) InstallFFmpeg() error {
-	os.MkdirAll(constants.FFmpegDir_Linux, 0755)
-
-	resp, err := http.Get(constants.FFmpegURL_Linux)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-
-	out, err := os.Create(constants.FFmpegPath_Linux)
-	if err != nil {
-		return err
-	}
-	defer out.Close()
-
-	if _, err := io.Copy(out, resp.Body); err != nil {
-		return err
-	}
-
-	os.Chmod(constants.FFmpegPath_Linux, 0755)
-
-	return nil
+	return ffmpeg.Install(constants.FFmpegDir_Linux, constants.FFmpegPath_Linux, constants.FFmpegURL_Linux, func(p string) { os.Chmod(p, 0755) })
 }
 
 func (s *linuxScreen) GetResolution() (width, height int, err error) {

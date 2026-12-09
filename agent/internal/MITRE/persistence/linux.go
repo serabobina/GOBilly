@@ -147,9 +147,17 @@ WantedBy=%s
 	} else {
 		_ = exec.Command("systemctl", "--user", "daemon-reload").Run()
 		if err := exec.Command("systemctl", "--user", "enable", serviceName).Run(); err != nil {
+			// Manual fallback: only counts as success when the wants
+			// symlink actually exists afterwards; otherwise let the next
+			// persistence methods run instead of reporting a dead setup.
 			wantsDir := filepath.Join(serviceDir, target+".wants")
-			_ = os.MkdirAll(wantsDir, 0755)
-			_ = os.Symlink(serviceFile, filepath.Join(wantsDir, serviceName))
+			wantsLink := filepath.Join(wantsDir, serviceName)
+			if _, err := os.Stat(wantsLink); err != nil {
+				_ = os.MkdirAll(wantsDir, 0755)
+				if err := os.Symlink(serviceFile, wantsLink); err != nil {
+					return false
+				}
+			}
 			_ = exec.Command("systemctl", "--user", "start", serviceName).Run()
 		}
 	}

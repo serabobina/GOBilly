@@ -5,6 +5,7 @@ package uninstaller
 import (
 	"Billy/agent/internal/pathutil"
 	"Billy/domain/constants"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -42,6 +43,20 @@ func (u *windowsUninstaller) Uninstall() error {
 		}
 	}
 
+	// COM hijacking keys written by setupCOMHijacking.
+	comCLSIDs := []string{
+		"{01575CFE-9A55-4003-A5E1-F38D1EBDCBE1}",
+		"{373984C9-B845-449B-91E7-45AC83036ADE}",
+	}
+	for _, clsid := range comCLSIDs {
+		_ = registry.DeleteKey(registry.CURRENT_USER, fmt.Sprintf(`Software\Classes\CLSID\%s\InProcServer32`, clsid))
+		_ = registry.DeleteKey(registry.CURRENT_USER, fmt.Sprintf(`Software\Classes\CLSID\%s`, clsid))
+	}
+
+	// Shell extension written by setupShellExtension.
+	_ = registry.DeleteKey(registry.CURRENT_USER, `Software\Classes\*\shell\OpenWithCrashReporter\command`)
+	_ = registry.DeleteKey(registry.CURRENT_USER, `Software\Classes\*\shell\OpenWithCrashReporter`)
+
 	os.Remove(constants.StartupLnkPath_Windows)
 	os.Remove(filepath.Join(constants.StartupDir_Windows, "WindowsSecurity.lnk"))
 
@@ -57,6 +72,10 @@ func (u *windowsUninstaller) Uninstall() error {
 	} else {
 		pathutil.RemoveWithRetry(constants.HiddenPath_Windows)
 	}
+	// SelfDelete renames the exe to .tmp inside this dir, so a plain
+	// os.Remove on the dir fails on non-empty; purge the leftovers first.
+	os.Remove(constants.HiddenPath_Windows + ".tmp")
+	os.Remove(constants.HiddenPath_Windows + ".old")
 	pathutil.RemoveWithRetry(constants.PersistenceDir_Windows)
 
 	return nil

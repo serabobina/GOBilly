@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
@@ -24,7 +25,9 @@ type TelegramControlChannel struct {
 }
 
 func NewTelegramControlChannel(cfg ControlChannelConfig) (*TelegramControlChannel, error) {
-	client := &http.Client{}
+	client := &http.Client{
+		Timeout: 120 * time.Second,
+	}
 
 	if cfg.ProxyURL != "" {
 		proxyURL, err := url.Parse(cfg.ProxyURL)
@@ -369,6 +372,7 @@ func (t *TelegramControlChannel) Run(ctx context.Context, callbackDataChan Callb
 		close(callbackDataChan)
 		close(commandDataChan)
 		close(textDataChan)
+		close(fileDataChan)
 	}()
 
 	u := tgbotapi.NewUpdate(0)
@@ -454,6 +458,14 @@ func (t *TelegramControlChannel) handleCallback(callback *tgbotapi.CallbackQuery
 		return
 	}
 
+	// Message is nil for messages older than Telegram's retention (and for
+	// inaccessible messages after a bot restart); dereferencing it would
+	// panic the whole Run goroutine.
+	if callback.Message == nil {
+		_, _ = t.bot.Request(tgbotapi.NewCallback(callback.ID, ""))
+		return
+	}
+
 	cd := CallbackData{
 		Name:      callback.Data,
 		ChatID:    fmt.Sprintf("%d", callback.Message.Chat.ID),
@@ -517,29 +529,46 @@ func splitMessageParts(text string, limit int, html bool) []string {
 	unsafe := make([]bool, len(runes))
 	inTag := false
 	entStart := -1
+	// splitOK[i] marks a rune where cutting BETWEEN parts is allowed even
+	// though the rune itself sits inside an entity region — after a closed
+	// entity. Without it, dense "&amp;&amp;..." text leaves no safe cut
+	// point for the whole part and the boundary backs off to 1-rune parts.
+	splitOK := make([]bool, len(runes))
 	for i, r := range runes {
 		switch {
 		case inTag:
 			unsafe[i] = true
 			if r == '>' {
 				inTag = false
+				splitOK[i] = true
 			}
 		case entStart >= 0:
 			unsafe[i] = true
 			if r == ';' {
 				entStart = -1
-			} else if i-entStart > 10 {
+				splitOK[i] = true
+			} else if !isEntityBodyRune(r) || i-entStart > 10 {
+				// Not an entity after all: un-mark the run and re-scan this
+				// rune so a following '<' or '&' starts a new region.
+				for j := entStart + 1; j <= i; j++ {
+					unsafe[j] = false
+				}
 				entStart = -1
-				unsafe[i] = false
 				if r == '<' {
 					inTag = true
+					unsafe[i] = true
+				} else if r == '&' && isEntityBodyStart(runes, i) {
+					entStart = i
 					unsafe[i] = true
 				}
 			}
 		case r == '<':
 			inTag = true
 			unsafe[i] = true
-		case r == '&':
+		case r == '&' && isEntityBodyStart(runes, i):
+			// Only enter entity mode for plausible entities (&#12; &amp;);
+			// a bare '&' in "a=1&b=2" must stay splittable, otherwise the
+			// split loop backs off to 1-rune parts and floods the API.
 			entStart = i
 			unsafe[i] = true
 		}
@@ -561,7 +590,7 @@ func splitMessageParts(text string, limit int, html bool) []string {
 		}
 
 		c := start + budget
-		for c > start+1 && unsafe[c-1] {
+		for c > start+1 && unsafe[c-1] && !splitOK[c-1] {
 			c--
 		}
 
@@ -569,7 +598,7 @@ func splitMessageParts(text string, limit int, html bool) []string {
 		closure, next := closeOpenTags(chunk, stack)
 		for len([]rune(reopen))+len(chunk)+len([]rune(closure)) > limit && c > start+1 {
 			c--
-			for c > start+1 && unsafe[c-1] {
+			for c > start+1 && unsafe[c-1] && !splitOK[c-1] {
 				c--
 			}
 			chunk = runes[start:c]
@@ -585,6 +614,17 @@ func splitMessageParts(text string, limit int, html bool) []string {
 		parts = append(parts, text)
 	}
 	return parts
+}
+
+func isEntityBodyStart(runes []rune, i int) bool {
+	if i+1 >= len(runes) {
+		return false
+	}
+	return isEntityBodyRune(runes[i+1])
+}
+
+func isEntityBodyRune(r rune) bool {
+	return r == '#' || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')
 }
 
 func closeOpenTags(chunk []rune, stack []openTag) (string, []openTag) {

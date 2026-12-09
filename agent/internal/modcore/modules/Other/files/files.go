@@ -120,7 +120,7 @@ func render_dir(ctx context.Context, h *handler.Handler, deps *dependencies.Depe
 		return render_dir(ctx, h, deps, cd, cf, path, p)
 	}
 
-	buttons := utils.BuildPagination(h, "files", allButtons, 6, page, "dir_"+cd.ChatID, renderFunc)
+	buttons := utils.BuildPagination(h, "files", allButtons, 6, page, "dir_"+cd.ChatID+"_"+path, renderFunc)
 
 	markup := &controlChannel.ReplyMarkup{Buttons: buttons}
 	markup.Buttons = append(markup.Buttons, utils.GetBackButton(cf.Parent.BackName))

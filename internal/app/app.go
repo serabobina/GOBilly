@@ -9,6 +9,7 @@ import (
 	"Billy/internal/builder"
 	"Billy/internal/cli"
 	"Billy/internal/session"
+	"errors"
 	"flag"
 	"fmt"
 	"net/url"
@@ -35,13 +36,16 @@ func NewApp() (*App, error) {
 
 	if s.IsConfigured() {
 		StorageInfo, err := storage.GetStorageInfoWithName(s.CloudStorageName)
-		if err == nil {
-			app.storageInfo = StorageInfo
-			app.storageToken = s.StorageToken
-			app.storageFactory = StorageInfo.Factory
-			app.storage = app.storageFactory(constants.StorageRoot, app.storageToken)
-			app.branchManager = branch.NewManager(app.storage)
+		if err != nil {
+			// A stale .session (renamed/removed backend) must surface as a
+			// clear error, not as a nil-manager panic on the first action.
+			return nil, fmt.Errorf("configured storage %q is unavailable: %w", s.CloudStorageName, err)
 		}
+		app.storageInfo = StorageInfo
+		app.storageToken = s.StorageToken
+		app.storageFactory = StorageInfo.Factory
+		app.storage = app.storageFactory(constants.StorageRoot, app.storageToken)
+		app.branchManager = branch.NewManager(app.storage)
 	}
 
 	app.initMenu()
@@ -261,8 +265,13 @@ func (a *App) addBranchCLI(branchName string, channelIndex int, channelToken, us
 	err = builder.AddBranch(a.storageInfo, a.storage, a.branchManager, branchName, controlChannelInfo, channelToken, userID, proxyURL, obfuscateBin, debugBin)
 	if err != nil {
 		cli.ErrorPrefix("Error creating branch: " + err.Error())
-		cli.InfoPrefix("Restoring branch...")
-		a.branchManager.Delete(branchName)
+		// Roll back only the entry this run actually created; a
+		// name-collision error means no entry was created and the existing
+		// branch must stay untouched.
+		if !errors.Is(err, errs.ErrStorageBranchAlreadyExists) {
+			cli.InfoPrefix("Restoring branch...")
+			a.branchManager.Delete(branchName)
+		}
 		os.Exit(1)
 	}
 	cli.SuccessPrefix("Branch successfully created.")
@@ -375,6 +384,19 @@ func (a *App) addBranch() int {
 
 	branchName = validBranchName(branchName)
 
+	// Re-check after sanitization: the raw name ("my branch") can sanitize
+	// into an existing branch's name ("my_branch"); without this check the
+	// rollback below would delete that pre-existing branch.
+	sanitizedExists, err := a.branchManager.BranchExists(branchName)
+	if err != nil {
+		cli.ErrorPrefix("Failed to check branch: " + err.Error())
+		return 0
+	}
+	if sanitizedExists || branchName == "" {
+		cli.ErrorPrefix("Branch already exists or invalid name.")
+		return 0
+	}
+
 	cli.Info("\nAvailable control channels:")
 	for i, cc := range controlChannel.AvailableControlChannels {
 		cli.ColorPrintf("%d) ", cli.CyanColor, i+1)
@@ -462,8 +484,13 @@ func (a *App) addBranch() int {
 	err = builder.AddBranch(a.storageInfo, a.storage, a.branchManager, branchName, controlChannelInfo, controlChannelToken, userID, proxyURL, obfuscateBin, debugBin)
 	if err != nil {
 		cli.ErrorPrefix("Error creating branch: " + err.Error())
-		cli.InfoPrefix("Restoring branch...")
-		a.branchManager.Delete(branchName)
+		// Roll back only the entry this run actually created; a
+		// name-collision error means no entry was created and the existing
+		// branch must stay untouched.
+		if !errors.Is(err, errs.ErrStorageBranchAlreadyExists) {
+			cli.InfoPrefix("Restoring branch...")
+			a.branchManager.Delete(branchName)
+		}
 		return 0
 	}
 	cli.SuccessPrefix("Branch successfully created.")
@@ -520,17 +547,20 @@ func (a *App) setCloudStorage() int {
 
 	choice, err := cli.GetInputWithCheck("Index of cloud storage: ", "Invalid index. Try again: ", checkStorageName)
 	if err != nil {
-		cli.ErrorPrefix("Failed to get cloud storage")
+		cli.ErrorPrefix("Failed to get cloud storage: " + err.Error())
+		return 1
 	}
 	index, _ := strconv.Atoi(choice)
 
 	storageTarget := storage.AvailableStorages[index-1]
 
+	// Invalid token is ordinary wrong input: report it via the bool result
+	// so GetInputWithCheck retries, instead of aborting the whole flow.
 	checkToken := func(token string) (bool, error) {
 		tempStorage := storageTarget.Factory(constants.StorageRoot, token)
 
 		if err := tempStorage.CheckTokenValid(); err != nil {
-			return false, err
+			return false, nil
 		}
 		return true, nil
 	}
@@ -538,14 +568,14 @@ func (a *App) setCloudStorage() int {
 	storageToken, err := cli.GetInputWithCheck("Cloud storage token: ", "Invalid token. Try again: ", checkToken)
 	if err != nil {
 		cli.ErrorPrefix("Failed to get cloud storage: " + err.Error())
-		return 0
+		return 1
 	}
 
 	err = builder.SetCloudStorage(storageToken, storageTarget.Name)
 
 	if err != nil {
 		cli.ErrorPrefix("Failed to set cloud storage: " + err.Error())
-		return 0
+		return 1
 	}
 	a.storageToken = storageToken
 
@@ -557,7 +587,10 @@ func (a *App) setCloudStorage() int {
 
 	a.storageInfo = &storageTarget
 
-	builder.InitStorageStructure(a.storage)
+	if err := builder.InitStorageStructure(a.storage); err != nil {
+		cli.ErrorPrefix("Failed to init storage structure: " + err.Error())
+		return 1
+	}
 
 	cli.SuccessPrefix("Cloud storage token saved...")
 	return 0

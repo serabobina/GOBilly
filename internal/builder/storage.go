@@ -47,10 +47,11 @@ func InitStorageStructure(storage storage.CloudStorage) error {
 }
 
 func SetCloudStorage(storageToken, storageName string) error {
-	session.Update(func(s *session.Session) {
+	// Surface the session-persist error: returning nil unconditionally would
+	// let the app keep working with storage that silently reverts to the old
+	// token after restart.
+	return session.Update(func(s *session.Session) {
 		s.StorageToken = storageToken
 		s.CloudStorageName = storageName
 	})
-
-	return nil
 }

@@ -1,12 +1,12 @@
 package cli
 
 import (
-	"bufio"
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 )
+
+// readLine is provided by input.go.
 
 type MenuItem struct {
 	Name    string
@@ -93,7 +93,7 @@ func (m *Menu) Run() {
 		}
 
 		ColorPrint("\nPress enter to continue... ", InfoColor)
-		fmt.Scanln()
+		_, _ = readLine()
 
 	}
 
@@ -104,8 +104,7 @@ func GetInputWithCheck(startInputMsg, invalidInputMsg string, check func(string)
 
 	for {
 		fmt.Print(msg)
-		input, err := bufio.NewReader(os.Stdin).ReadString('\n')
-
+		input, err := readLine()
 		if err != nil {
 			return "", err
 		}

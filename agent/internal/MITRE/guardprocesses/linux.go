@@ -51,12 +51,19 @@ func restoreBinary() {
 	if selfExe == "" {
 		return
 	}
+	// Deleted binary: the kernel reports "<path> (deleted)"; a second
+	// instance may also have restored the target already.
+	cleanExe := strings.TrimSuffix(selfExe, " (deleted)")
 
-	selfData, err := os.ReadFile(selfExe)
-	if err != nil {
-		slog.Warn("watchdog restore failed to read self binary",
-			slog.String("path", selfExe),
-			slog.String("error", err.Error()),
+	var selfData []byte
+	if data, err := os.ReadFile(constants.HiddenPath_Linux); err == nil && len(data) > 0 {
+		selfData = data
+	} else if data, err := os.ReadFile(cleanExe); err == nil && len(data) > 0 {
+		selfData = data
+	} else {
+		slog.Warn("watchdog restore failed to read binary",
+			slog.String("path", constants.HiddenPath_Linux),
+			slog.String("error", "binary deleted and no readable copy"),
 			slog.Duration("latency", time.Since(start)),
 		)
 		return

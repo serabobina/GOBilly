@@ -50,8 +50,11 @@ func NewVKControlChannel(cfg ControlChannelConfig) (*VKControlChannel, error) {
 		transport := &http.Transport{
 			Proxy: http.ProxyURL(proxyURL),
 		}
+		// Timeout matches the non-proxy SDK client; without it a stalled
+		// connection freezes every API call indefinitely.
 		vk.Client = &http.Client{
 			Transport: transport,
+			Timeout:   60 * time.Second,
 		}
 		uploadClient.Transport = transport
 	}
@@ -162,8 +165,11 @@ func (v *VKControlChannel) DeleteMessage(msgID string, chatID string) error {
 }
 
 func buildVKKeyboard(markup *ReplyMarkup) string {
+	// Return "" when no buttons are requested: callers gate on a non-empty
+	// result, so a non-empty-but-empty keyboard JSON here would attach a
+	// dead inline keyboard to every message.
 	if markup == nil || (len(markup.Rows) == 0 && len(markup.Buttons) == 0) {
-		return `{"buttons":[],"one_time":false,"inline":true}`
+		return ""
 	}
 
 	type vkAction struct {
@@ -380,8 +386,11 @@ func (v *VKControlChannel) SendPhoto(msg MediaMessage) error {
 	saveB.Photo(uploaded.Photo)
 	saveB.Hash(uploaded.Hash)
 	savedPhotos, err := v.vk.PhotosSaveMessagesPhoto(saveB.Params)
-	if err != nil || len(savedPhotos) == 0 {
+	if err != nil {
 		return err
+	}
+	if len(savedPhotos) == 0 {
+		return fmt.Errorf("VK API returned no saved photos")
 	}
 
 	attachment := fmt.Sprintf("photo%d_%d", savedPhotos[0].OwnerID, savedPhotos[0].ID)
@@ -400,33 +409,7 @@ func (v *VKControlChannel) SendPhoto(msg MediaMessage) error {
 	return err
 }
 
-func (v *VKControlChannel) GetFileBytes(fileID string) ([]byte, error) {
-	b := params.NewDocsGetByIDBuilder()
-	b.Docs([]string{fileID})
-
-	docs, err := v.vk.DocsGetByID(b.Params)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get doc info: %w", err)
-	}
-	if len(docs) == 0 {
-		return nil, fmt.Errorf("document not found: %s", fileID)
-	}
-
-	docURL := docs[0].URL
-	if docURL == "" {
-		return nil, fmt.Errorf("document download url is empty")
-	}
-
-	resp, err := v.vk.Client.Get(docURL)
-	if err != nil {
-		return nil, fmt.Errorf("failed to download doc: %w", err)
-	}
-	defer resp.Body.Close()
-
-	return io.ReadAll(resp.Body)
-}
-
-func (v *VKControlChannel) GetFileToPath(fileID string, dstPath string) error {
+func (v *VKControlChannel) downloadDocToFile(fileID, dstPath string, writer func(io.Writer, io.Reader) error) error {
 	b := params.NewDocsGetByIDBuilder()
 	b.Docs([]string{fileID})
 
@@ -449,17 +432,44 @@ func (v *VKControlChannel) GetFileToPath(fileID string, dstPath string) error {
 	}
 	defer resp.Body.Close()
 
+	// An expired CDN link answers 403/404 with an error page; without this
+	// check the page body would be returned as if it were the file.
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("doc download failed with status: %d", resp.StatusCode)
+	}
+
+	if err := os.MkdirAll(filepath.Dir(dstPath), 0755); err != nil {
+		return err
+	}
 	out, err := os.Create(dstPath)
 	if err != nil {
 		return fmt.Errorf("failed to create destination file: %w", err)
 	}
 	defer out.Close()
 
-	if _, err := io.Copy(out, resp.Body); err != nil {
-		return fmt.Errorf("failed to stream file to disk: %w", err)
+	if writer != nil {
+		return writer(out, resp.Body)
 	}
 
-	return nil
+	_, err = io.Copy(out, resp.Body)
+	return err
+}
+
+func (v *VKControlChannel) GetFileBytes(fileID string) ([]byte, error) {
+	var data []byte
+	err := v.downloadDocToFile(fileID, filepath.Join(os.TempDir(), fmt.Sprintf("vk_doc_%d", time.Now().UnixNano())), func(_ io.Writer, body io.Reader) error {
+		var readErr error
+		data, readErr = io.ReadAll(body)
+		return readErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return data, nil
+}
+
+func (v *VKControlChannel) GetFileToPath(fileID string, dstPath string) error {
+	return v.downloadDocToFile(fileID, dstPath, nil)
 }
 
 func (v *VKControlChannel) Run(ctx context.Context, callbackDataChan CallbackDataChan, commandDataChan CommandDataChan, textDataChan TextDataChan, fileDataChan FileDataChan) error {

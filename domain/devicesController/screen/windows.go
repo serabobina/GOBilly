@@ -5,8 +5,7 @@ package screen
 import (
 	"Billy/domain/constants"
 	"Billy/domain/errs"
-	"io"
-	"net/http"
+	"Billy/domain/ffmpeg"
 	"os"
 	"os/exec"
 	"strconv"
@@ -38,25 +37,7 @@ func getFFmpegPath() (string, error) {
 }
 
 func (s *windowsScreen) InstallFFmpeg() error {
-	os.MkdirAll(constants.FFmpegDir_Windows, 0755)
-
-	resp, err := http.Get(constants.FFmpegURL_Windows)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-
-	out, err := os.Create(constants.FFmpegPath_Windows)
-	if err != nil {
-		return err
-	}
-	defer out.Close()
-
-	if _, err := io.Copy(out, resp.Body); err != nil {
-		return err
-	}
-
-	return nil
+	return ffmpeg.Install(constants.FFmpegDir_Windows, constants.FFmpegPath_Windows, constants.FFmpegURL_Windows, nil)
 }
 
 func (s *windowsScreen) GetResolution() (width, height int, err error) {

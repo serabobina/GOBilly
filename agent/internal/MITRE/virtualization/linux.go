@@ -41,7 +41,12 @@ func (v *linuxVirtualization) Check() bool {
 
 	cmd := exec.Command("systemd-detect-virt")
 	output, err := cmd.Output()
-	if err == nil && strings.TrimSpace(string(output)) == "none" {
+	// On bare metal it prints "none" and exits 1 (non-zero means "no
+	// virtualization"), so err != nil must NOT disqualify this check.
+	if strings.TrimSpace(string(output)) == "none" {
+		checksPassed++
+	} else if err != nil && len(output) == 0 {
+		// Binary missing or hard failure: treat as unknown, not as VM.
 		checksPassed++
 	}
 

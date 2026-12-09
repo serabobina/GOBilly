@@ -87,6 +87,13 @@ type task struct {
 func (h *Handler) Run(deps *dependencies.Dependencies, ctx context.Context, callbackDataChan controlChannel.CallbackDataChan, commandDataChan controlChannel.CommandDataChan, textDataChan controlChannel.TextDataChan, fileDataChan controlChannel.FileDataChan) error {
 	var wg sync.WaitGroup
 
+	// Workers must stop not only on ctx cancellation but also when the
+	// control channel shuts down: the dispatcher returns once the data
+	// channels are closed, and this cancel releases every worker so
+	// wg.Wait() below cannot hang.
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
 	adminQueue := make(chan task, 100)
 	userQueue := make(chan task, 100)
 
@@ -102,7 +109,10 @@ func (h *Handler) Run(deps *dependencies.Dependencies, ctx context.Context, call
 
 	processIncoming := func(fromUser, chatID string, qTask task) {
 		if fromUser == deps.Settings.Get().General.MainUserID {
-			adminQueue <- qTask
+			select {
+			case <-ctx.Done():
+			case adminQueue <- qTask:
+			}
 			return
 		}
 
@@ -114,13 +124,17 @@ func (h *Handler) Run(deps *dependencies.Dependencies, ctx context.Context, call
 			})
 		}
 		if allowed {
-			userQueue <- qTask
+			select {
+			case <-ctx.Done():
+			case userQueue <- qTask:
+			}
 		}
 	}
 
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
+		defer cancel()
 		for {
 			select {
 			case <-ctx.Done():
@@ -209,8 +223,7 @@ func (h *Handler) handleCallbackData(deps *dependencies.Dependencies, cd control
 }
 
 func (h *Handler) handleCommandData(deps *dependencies.Dependencies, cd controlChannel.CommandData) {
-	if _, capturing := h.Registry.GetTextCapture(cd.ChatID); capturing {
-
+	if capture, capturing := h.Registry.GetTextCapture(cd.ChatID); capturing && capture.FromUser == cd.FromUser {
 		td := controlChannel.TextData{
 			Text:      cd.Raw,
 			ChatID:    cd.ChatID,

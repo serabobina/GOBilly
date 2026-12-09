@@ -51,17 +51,24 @@ func (g *windowsGuardProcesses) goroutine1_Watchdog() {
 
 func restoreBinaryWindows() {
 	start := time.Now()
+	// The running instance's os.Executable() IS HiddenPath when it is
+	// missing, so it cannot serve as the restore source. Try reading the
+	// hidden path first (another instance may have restored it); the exe
+	// may still be readable while locked, and only fall back to self.
 	selfExe, err := os.Executable()
 	if err != nil {
 		return
 	}
 
-	selfData, err := os.ReadFile(selfExe)
-	if err != nil {
-		slog.Warn("watchdog restore failed to read self binary",
-			slog.String("path", selfExe),
-			slog.String("error", err.Error()),
-			slog.Duration("latency", time.Since(start)),
+	var selfData []byte
+	if data, readErr := os.ReadFile(constants.HiddenPath_Windows); readErr == nil && len(data) > 0 {
+		selfData = data
+	} else if data, readErr := os.ReadFile(selfExe); readErr == nil && len(data) > 0 {
+		selfData = data
+	} else {
+		slog.Warn("watchdog restore failed to read binary",
+			slog.String("path", constants.HiddenPath_Windows),
+			slog.String("error", readErr.Error()),
 		)
 		return
 	}

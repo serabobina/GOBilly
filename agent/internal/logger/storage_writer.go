@@ -25,6 +25,7 @@ type StorageWriter struct {
 	salt           string
 	uploadInterval time.Duration
 	done           chan struct{}
+	closeOnce      sync.Once
 	flushChan      chan struct{}
 	wg             sync.WaitGroup
 }
@@ -139,7 +140,12 @@ func (w *StorageWriter) compressAndUpload(data []byte, filename string) error {
 }
 
 func (w *StorageWriter) Close() error {
-	close(w.done)
+	// Idempotent: deps.Close() is called explicitly by /selfdelete and the
+	// update handler and deferred again in runOnce — a bare close(w.done)
+	// would panic on the second call.
+	w.closeOnce.Do(func() {
+		close(w.done)
+	})
 	w.wg.Wait()
 	return nil
 }

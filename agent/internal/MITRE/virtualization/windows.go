@@ -103,14 +103,21 @@ func (v *windowsVirtualization) checkWMIBIOS() bool {
 		return false
 	}
 
-	lowerOutput := strings.ToLower(string(output))
+	// Exact match against full dummy serials. Substring matching of "0"/"1"
+	// would flag virtually every real serial (they contain digits).
 	suspiciousSerials := []string{
-		"vmware-", "virtualbox", "0", "1", "2", "3",
-		"1234", "0000", "none", "not specified",
+		"vmware-", "virtualbox", "1234", "0000", "none", "not specified",
 	}
 
-	for _, serial := range suspiciousSerials {
-		if strings.Contains(lowerOutput, serial) {
+	fields := strings.Fields(strings.TrimSpace(strings.ToLower(string(output))))
+	serial := ""
+	if len(fields) > 1 {
+		// First field is the "SerialNumber" header.
+		serial = fields[1]
+	}
+
+	for _, s := range suspiciousSerials {
+		if serial == s {
 			return false
 		}
 	}

@@ -49,6 +49,24 @@ func (y *YandexStorage) normalizePath(filePath string) string {
 	return fullPath
 }
 
+// resolve is normalizePath plus a containment check mirroring
+// LocalStorage.resolve: a remote path built from ".." must not escape the
+// storage root on the Yandex Disk account.
+func (y *YandexStorage) resolve(filePath string) (string, error) {
+	root := path.Clean(filepath.ToSlash(y.Root))
+	if !strings.HasPrefix(root, "/") {
+		root = "/" + root
+	}
+
+	fullPath := y.normalizePath(filePath)
+
+	if fullPath != root && !strings.HasPrefix(fullPath, root+"/") {
+		return "", fmt.Errorf("path escapes storage root: %s", filePath)
+	}
+
+	return fullPath, nil
+}
+
 func (y *YandexStorage) CheckTokenValid() error {
 	req, _ := http.NewRequest("GET", "https://cloud-api.yandex.net/v1/disk/", nil)
 	req.Header.Set("Authorization", "OAuth "+y.Token)
@@ -85,7 +103,10 @@ func (y *YandexStorage) ensureParentDirs(remotePath string) error {
 }
 
 func (y *YandexStorage) Upload(ctx context.Context, localPath, remotePath string) error {
-	fullRemotePath := y.normalizePath(remotePath)
+	fullRemotePath, err := y.resolve(remotePath)
+	if err != nil {
+		return err
+	}
 
 	_ = y.ensureParentDirs(fullRemotePath)
 
@@ -105,7 +126,9 @@ func (y *YandexStorage) Upload(ctx context.Context, localPath, remotePath string
 		return err
 	}
 
-	client := &http.Client{}
+	// Transfer client: long enough for large uploads, but bounded so a
+	// half-open connection cannot pin the upload goroutine forever.
+	client := &http.Client{Timeout: 30 * time.Minute}
 	resp, err := client.Do(req)
 	if err != nil {
 		return err
@@ -146,7 +169,10 @@ func (y *YandexStorage) getUploadLink(remotePath string) (string, error) {
 }
 
 func (y *YandexStorage) Download(ctx context.Context, remotePath, localPath string) error {
-	fullRemotePath := y.normalizePath(remotePath)
+	fullRemotePath, err := y.resolve(remotePath)
+	if err != nil {
+		return err
+	}
 
 	apiURL := fmt.Sprintf("https://cloud-api.yandex.net/v1/disk/resources/download?path=%s", url.QueryEscape(fullRemotePath))
 	req, err := http.NewRequestWithContext(ctx, "GET", apiURL, nil)
@@ -178,7 +204,7 @@ func (y *YandexStorage) Download(ctx context.Context, remotePath, localPath stri
 		return err
 	}
 
-	downloadClient := &http.Client{}
+	downloadClient := &http.Client{Timeout: 30 * time.Minute}
 	fileResp, err := downloadClient.Do(fileReq)
 	if err != nil {
 		return err
@@ -204,7 +230,10 @@ func (y *YandexStorage) Download(ctx context.Context, remotePath, localPath stri
 }
 
 func (y *YandexStorage) Delete(path string, permanently bool) error {
-	fullRemotePath := y.normalizePath(path)
+	fullRemotePath, err := y.resolve(path)
+	if err != nil {
+		return err
+	}
 	apiURL := fmt.Sprintf("https://cloud-api.yandex.net/v1/disk/resources?path=%s&permanently=%t", url.QueryEscape(fullRemotePath), permanently)
 
 	req, _ := http.NewRequest("DELETE", apiURL, nil)
@@ -228,7 +257,10 @@ func (y *YandexStorage) Delete(path string, permanently bool) error {
 }
 
 func (y *YandexStorage) Mkdir(path string) error {
-	fullRemotePath := y.normalizePath(path)
+	fullRemotePath, err := y.resolve(path)
+	if err != nil {
+		return err
+	}
 	return y.mkdirRaw(fullRemotePath)
 }
 

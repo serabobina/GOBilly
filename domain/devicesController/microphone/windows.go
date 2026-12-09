@@ -5,10 +5,9 @@ package microphone
 import (
 	"Billy/domain/constants"
 	"Billy/domain/errs"
+	"Billy/domain/ffmpeg"
 	"context"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"os/exec"
 	"strconv"
@@ -36,25 +35,7 @@ func getFFmpegPath() (string, error) {
 }
 
 func (m *windowsMicrophone) InstallFFmpeg() error {
-	os.MkdirAll(constants.FFmpegDir_Windows, 0755)
-
-	resp, err := http.Get(constants.FFmpegURL_Windows)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-
-	out, err := os.Create(constants.FFmpegPath_Windows)
-	if err != nil {
-		return err
-	}
-	defer out.Close()
-
-	if _, err := io.Copy(out, resp.Body); err != nil {
-		return err
-	}
-
-	return nil
+	return ffmpeg.Install(constants.FFmpegDir_Windows, constants.FFmpegPath_Windows, constants.FFmpegURL_Windows, nil)
 }
 
 func (m *windowsMicrophone) GetDevices() ([]MicrophoneDevice, error) {

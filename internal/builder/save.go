@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 func save(storage storage.CloudStorage, branch *branch.Branch, tmpDir string) error {
@@ -90,12 +91,16 @@ func saveBadUSB(branch *branch.Branch, BadUSBDir string, storage storage.CloudSt
 	outputPathLinux := filepath.Join(BadUSBDir, fmt.Sprintf(constants.SaveBadUSBName, branch.Name, "Linux"))
 	outputPathWindows := filepath.Join(BadUSBDir, fmt.Sprintf(constants.SaveBadUSBName, branch.Name, "Windows"))
 
-	publicLinkLinux, err := storage.GetPublicLink(filepath.Join(branch.Path, constants.BinDir, constants.AgentFileNameLinux))
+	// branch.Path may carry '\' from a Windows-built config; remote paths
+	// must always use '/'.
+	branchBinDir := strings.ReplaceAll(branch.Path, "\\", "/") + "/" + constants.BinDir
+
+	publicLinkLinux, err := storage.GetPublicLink(branchBinDir + "/" + constants.AgentFileNameLinux)
 	if err != nil {
 		return err
 	}
 
-	publicLinkWindows, err := storage.GetPublicLink(filepath.Join(branch.Path, constants.BinDir, constants.AgentFileNameWindows))
+	publicLinkWindows, err := storage.GetPublicLink(branchBinDir + "/" + constants.AgentFileNameWindows)
 	if err != nil {
 		return err
 	}
@@ -130,12 +135,14 @@ func saveUpdateScripts(branch *branch.Branch, updateScriptsDir string, storage s
 	outputPathLinux := filepath.Join(updateScriptsDir, fmt.Sprintf(constants.SaveUpdateScriptsName, branch.Name, "Linux"))
 	outputPathWindows := filepath.Join(updateScriptsDir, fmt.Sprintf(constants.SaveUpdateScriptsName, branch.Name, "Windows"))
 
-	publicLinkLinux, err := storage.GetPublicLink(filepath.Join(branch.Path, constants.BinDir, constants.AgentFileNameLinux))
+	branchBinDir := strings.ReplaceAll(branch.Path, "\\", "/") + "/" + constants.BinDir
+
+	publicLinkLinux, err := storage.GetPublicLink(branchBinDir + "/" + constants.AgentFileNameLinux)
 	if err != nil {
 		return err
 	}
 
-	publicLinkWindows, err := storage.GetPublicLink(filepath.Join(branch.Path, constants.BinDir, constants.AgentFileNameWindows))
+	publicLinkWindows, err := storage.GetPublicLink(branchBinDir + "/" + constants.AgentFileNameWindows)
 	if err != nil {
 		return err
 	}

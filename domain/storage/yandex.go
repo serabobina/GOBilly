@@ -37,8 +37,11 @@ func YandexStorageFactory(root, token string) CloudStorage {
 func (y *YandexStorage) GetToken() string { return y.Token }
 
 func (y *YandexStorage) normalizePath(filePath string) string {
-	root := filepath.ToSlash(y.Root)
-	file := filepath.ToSlash(filePath)
+	// ReplaceAll, not filepath.ToSlash: ToSlash is a NO-OP on Linux, so a
+	// BranchPath baked by the Windows builder (with '\') would reach the
+	// API verbatim and 404. ReplaceAll fixes separators on every OS.
+	root := strings.ReplaceAll(y.Root, "\\", "/")
+	file := strings.ReplaceAll(filePath, "\\", "/")
 
 	fullPath := path.Clean(path.Join(root, file))
 
@@ -53,7 +56,7 @@ func (y *YandexStorage) normalizePath(filePath string) string {
 // LocalStorage.resolve: a remote path built from ".." must not escape the
 // storage root on the Yandex Disk account.
 func (y *YandexStorage) resolve(filePath string) (string, error) {
-	root := path.Clean(filepath.ToSlash(y.Root))
+	root := path.Clean(strings.ReplaceAll(y.Root, "\\", "/"))
 	if !strings.HasPrefix(root, "/") {
 		root = "/" + root
 	}
@@ -479,7 +482,8 @@ func (y *YandexStorage) UploadDir(ctx context.Context, localDir, remoteDir strin
 
 	for _, entry := range entries {
 		localPath := filepath.Join(localDir, entry.Name())
-		remotePath := filepath.Join(remoteDir, entry.Name())
+		// Remote paths must use '/' regardless of the builder's OS.
+		remotePath := strings.ReplaceAll(remoteDir, "\\", "/") + "/" + entry.Name()
 
 		if entry.IsDir() {
 			if err := y.UploadDir(ctx, localPath, remotePath); err != nil {

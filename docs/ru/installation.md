@@ -48,7 +48,7 @@ go install mvdan.cc/garble@latest
    ```bash
    garble version
    ```
-   Примерный вывод: 
+   Примерный вывод:
    ```bash
    mvdan.cc/garble v0.16.0
    ...
@@ -71,7 +71,7 @@ go install mvdan.cc/garble@latest
    ```bash
    garble version
    ```
-   Примерный вывод: 
+   Примерный вывод:
    ```bash
    mvdan.cc/garble v0.16.0
    ...
@@ -81,9 +81,12 @@ go install mvdan.cc/garble@latest
 
 После того как `garble` установлен и распознается вашей системой, вы готовы к запуску GOBilly Builder. Builder — это интерактивный CLI-инструмент для настройки облачного хранилища, генерации токенов ботов и компиляции ваших агентов.
 
-Чтобы запустить сборщик, выполните команду:
+Чтобы запустить сборщик из корня проекта, выполните команду:
 
 ```bash
-go run cmd/builder/main.go
+go run ./cmd/builder
 ```
+
+Сборщик также поддерживает неинтерактивный командный режим для скриптов. Подробнее — в [Руководстве по CLI Builder](builder/builder_reference.md): команды `branch get`, `branch add`, `branch delete`, `storage set`.
+
 **См. [Быстрый старт](quickstart.md).**

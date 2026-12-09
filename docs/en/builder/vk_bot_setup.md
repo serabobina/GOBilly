@@ -70,3 +70,5 @@ Your numeric ID is required to register administrator access inside the builder.
 You now have the required parameters for builder configuration:
 * **Community Access Token** (Step 3)
 * **Numeric User ID** (Step 5)
+
+Use both when creating a branch in the builder: select **VK Bot API** as the control channel, paste the community token, and enter your numeric ID as the Main User ID.

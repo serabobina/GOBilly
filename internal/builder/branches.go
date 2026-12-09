@@ -21,6 +21,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -58,7 +59,11 @@ func AddBranch(storageInfo *storage.StorageInfo, storage storage.CloudStorage, b
 		return err
 	}
 
-	randomPath := filepath.Join(constants.BranchesDir, generateRandomPath(32))
+	// BranchPath is baked into the agent binary and consumed on any OS.
+	// filepath.Join would use '\' on Windows, which stays a literal '\'
+	// on the Linux agent (ToSlash is a no-op there) -> remote 404. Always
+	// build remote paths with '/'.
+	randomPath := constants.BranchesDir + generateRandomPath(32)
 
 	branch := &branch.Branch{
 		Name:    branchName,
@@ -355,7 +360,11 @@ func cleanBrokenBranches(storage storage.CloudStorage, branchManager *branch.Man
 	for _, b := range branches_dirs {
 		exists := false
 		for _, exists_branch := range branches {
-			if b == filepath.Base(exists_branch.Path) {
+			// OS-independent match: branch paths may carry '\' from a
+			// Windows-built config; filepath.Base on Linux would not split
+			// on '\', so every Windows-created branch would look orphaned
+			// and get its remote dir DELETED.
+			if b == branchDirName(exists_branch.Path) {
 				exists = true
 			}
 		}
@@ -365,10 +374,21 @@ func cleanBrokenBranches(storage storage.CloudStorage, branchManager *branch.Man
 	}
 
 	for _, b := range branches_to_clean {
-		if err := storage.Delete(filepath.Join(constants.BranchesDir, b), true); err != nil {
+		if err := storage.Delete(constants.BranchesDir+b, true); err != nil {
 			fmt.Printf("warning: failed to clean broken branch dir %s: %v\n", b, err)
 		}
 	}
 
 	return nil
+}
+
+// branchDirName returns the last path element of a branch path regardless
+// of which OS wrote it.
+func branchDirName(p string) string {
+	p = strings.ReplaceAll(p, "\\", "/")
+	p = strings.TrimSuffix(p, "/")
+	if i := strings.LastIndex(p, "/"); i >= 0 {
+		return p[i+1:]
+	}
+	return p
 }

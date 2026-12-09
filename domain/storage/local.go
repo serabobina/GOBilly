@@ -40,7 +40,9 @@ func (l *LocalStorage) GetRoot() string {
 }
 
 func (l *LocalStorage) resolve(remotePath string) (string, error) {
-	fullPath := filepath.Join(l.Root, remotePath)
+	// Normalize separators first: a path recorded by the Windows builder
+	// ('\') would survive filepath.Join as a literal on Linux.
+	fullPath := filepath.Join(l.Root, strings.ReplaceAll(remotePath, "\\", "/"))
 	rel, err := filepath.Rel(l.Root, fullPath)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return "", fmt.Errorf("path escapes storage root: %s", remotePath)
@@ -211,7 +213,8 @@ func (l *LocalStorage) UploadDir(ctx context.Context, localDir, remoteDir string
 
 	for _, entry := range entries {
 		localPath := filepath.Join(localDir, entry.Name())
-		remotePath := filepath.Join(remoteDir, entry.Name())
+		// Remote paths must use '/' regardless of the builder's OS.
+		remotePath := strings.ReplaceAll(remoteDir, "\\", "/") + "/" + entry.Name()
 
 		if entry.IsDir() {
 			if err := l.Mkdir(remotePath); err != nil {

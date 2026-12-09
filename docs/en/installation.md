@@ -48,7 +48,7 @@ You need to add the Go `bin` directory to your shell configuration file (e.g., `
    ```bash
    garble version
    ```
-   Exemplary output: 
+   Exemplary output:
    ```bash
    mvdan.cc/garble v0.16.0
    ...
@@ -58,7 +58,7 @@ You need to add the Go `bin` directory to your shell configuration file (e.g., `
 You need to add the Go `bin` directory to your System PATH.
 
 1. Open the **Start Menu**, search for **Environment Variables**, and select **Edit the system environment variables**.
-2. Click on the **Environment Variables...** button.
+2. Click the **Environment Variables...** button.
 3. Under **User variables**, find and select the `Path` variable, then click **Edit...**.
 4. Click **New** and add the following path:
 
@@ -71,7 +71,7 @@ You need to add the Go `bin` directory to your System PATH.
    ```bash
    garble version
    ```
-   Exemplary output: 
+   Exemplary output:
    ```bash
    mvdan.cc/garble v0.16.0
    ...
@@ -81,9 +81,12 @@ You need to add the Go `bin` directory to your System PATH.
 
 Once `garble` is installed and recognized by your system, you are ready to start the GOBilly Builder. The Builder is an interactive CLI tool used to configure cloud storage, generate bot tokens, and compile your agents.
 
-To launch the builder, simply run:
+To launch the builder, run from the project root:
 
 ```bash
-go run cmd/builder/main.go
+go run ./cmd/builder
 ```
+
+The builder also supports a non-interactive command mode for scripting. See [CLI Builder Guide](builder/builder_reference.md) for the available commands (`branch get`, `branch add`, `branch delete`, `storage set`).
+
 **See [Quick start](quickstart.md).**

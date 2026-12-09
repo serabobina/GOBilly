@@ -13,7 +13,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"path/filepath"
+	"strings"
 )
 
 type Dependencies struct {
@@ -32,7 +32,10 @@ func NewDependencies() (*Dependencies, error) {
 		return nil, err
 	}
 
-	CloudStorage := Config.CloudStorageFactory(filepath.Join(constants.StorageRoot, Config.BranchPath), Config.CloudStorageToken)
+	// BranchPath is baked by the builder, possibly on Windows ('\').
+	// filepath.Join + ToSlash on Linux would leave '\' literal -> 404.
+	root := constants.StorageRoot + strings.ReplaceAll(Config.BranchPath, "\\", "/")
+	CloudStorage := Config.CloudStorageFactory(root, Config.CloudStorageToken)
 
 	Settings := settings.NewSettings(CloudStorage, Config.EncryptionKeys)
 	if err := Settings.Load(); err != nil {
